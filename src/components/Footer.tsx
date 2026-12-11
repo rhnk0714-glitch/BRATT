@@ -145,10 +145,10 @@ export function Footer() {
             <div className="mt-5 rounded-xl border border-obsidian-border bg-obsidian-card p-3">
               <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-emerald-400">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                RAZORPAY VERIFIED CHECKOUT
+                DIRECT UPI INSTANT CHECKOUT
               </p>
               <p className="mt-1 text-[11px] text-gray-400">
-                UPI (GPay, PhonePe, Paytm) • Visa / Mastercard / RuPay • NetBanking • COD
+                1-Tap Google Pay • PhonePe • Paytm • BHIM UPI • Cash on Delivery
               </p>
             </div>
           </div>
@@ -160,7 +160,7 @@ export function Footer() {
             RESERVED.
           </p>
           <p className="font-mono text-[11px] text-gray-500">
-            CRAFTED FOR IMPERATIVE PRESENCE • RAZORPAY READY
+            CRAFTED FOR IMPERATIVE PRESENCE • DIRECT UPI ENABLED
           </p>
         </div>
       </div>

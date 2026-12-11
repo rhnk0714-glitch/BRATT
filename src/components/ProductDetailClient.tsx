@@ -267,7 +267,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                     : "bg-gold text-obsidian hover:bg-gold-light"
                 )}
               >
-                {isClubMember ? "VIP UNLOCKED ✓" : "UNLOCK FOR ₹199/YR"}
+                {isClubMember ? "VIP UNLOCKED ✓" : "UNLOCK FOR ₹2/YR"}
               </button>
             </div>
           </div>
@@ -399,7 +399,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
               onClick={handleBuyNow}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-crimson px-6 py-4 font-display text-xs font-extrabold uppercase tracking-wider text-cream shadow-xl shadow-crimson/25 transition hover:bg-crimson-bright sm:text-sm"
             >
-              Buy Now via Razorpay / UPI — {formatINR(activePrice * quantity)}
+              Buy Now via Direct UPI — {formatINR(activePrice * quantity)}
             </button>
           </div>
 
@@ -454,7 +454,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                 <RotateCcw className="h-3.5 w-3.5 text-gold" /> 14-Day Easy Size Swaps
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> Razorpay Verified
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> Direct UPI Verified
               </span>
             </div>
           </div>

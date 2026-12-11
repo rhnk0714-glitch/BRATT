@@ -690,7 +690,7 @@ export default function HomePage() {
               {
                 icon: Truck,
                 title: "24h Pan-India Express",
-                desc: "Free express shipping above ₹799 across 19,000+ Indian pincodes with live tracking.",
+                desc: "Free express shipping on every drop across 19,000+ Indian pincodes with live tracking.",
               },
               {
                 icon: RotateCcw,
@@ -699,8 +699,8 @@ export default function HomePage() {
               },
               {
                 icon: ShieldCheck,
-                title: "Razorpay Secure Checkout",
-                desc: "1-tap UPI (GPay / PhonePe / Paytm), Cards, NetBanking & Verified COD.",
+                title: "Direct 1-Tap UPI Checkout",
+                desc: "Jump straight into GPay, PhonePe, Paytm, or BHIM with zero payment gateway fees.",
               },
             ].map((item) => (
               <div

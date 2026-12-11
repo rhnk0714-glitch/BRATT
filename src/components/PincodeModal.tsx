@@ -107,7 +107,7 @@ export function PincodeModal() {
                 <Zap className="h-3 w-3 text-gold" /> ETA: {deliveryEstimate.eta}
               </span>
               <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="h-3 w-3 text-emerald-400" /> Razorpay UPI & COD Verified
+                <ShieldCheck className="h-3 w-3 text-emerald-400" /> Direct UPI &amp; COD Verified
               </span>
             </div>
           </div>

@@ -62,7 +62,7 @@ export default function CartPage() {
         {[
           { step: "01", label: "BAG", active: true },
           { step: "02", label: "SHIPPING DETAILS", active: false },
-          { step: "03", label: "RAZORPAY PAYMENT", active: false },
+          { step: "03", label: "DIRECT UPI PAYMENT", active: false },
           { step: "04", label: "CONFIRMATION", active: false },
         ].map((s, idx) => (
           <React.Fragment key={s.step}>
@@ -334,12 +334,12 @@ export default function CartPage() {
                 href="/checkout"
                 className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-crimson py-4 font-display text-xs font-extrabold uppercase tracking-wider text-cream shadow-xl shadow-crimson/25 transition hover:bg-crimson-bright sm:text-sm"
               >
-                Proceed to Razorpay Checkout <ArrowRight className="h-4 w-4" />
+                Proceed to Direct UPI Checkout <ArrowRight className="h-4 w-4" />
               </Link>
 
               <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-gray-400">
                 <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                UPI • Cards • NetBanking • COD via Razorpay
+                GPay • PhonePe • Paytm • BHIM Direct UPI • COD
               </p>
             </div>
           </div>

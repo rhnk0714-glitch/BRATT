@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
 import { CartItem, ClubPlan, Coupon, Product, ProductSize } from "@/types/store";
 import { COUPONS } from "@/data/coupons";
+import { PRODUCTS } from "@/data/products";
 import { CLUB_PLANS, SITE_CONFIG } from "@/data/siteConfig";
 
 export interface DeliveryEstimate {
@@ -139,7 +140,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const savedCoupon = localStorage.getItem("bratt_coupon_v1");
       const savedPin = localStorage.getItem("bratt_pincode_v1");
 
-      if (savedCart) setCart(JSON.parse(savedCart));
+      if (savedCart) {
+        const parsed = JSON.parse(savedCart) as CartItem[];
+        const synced = parsed
+          .map((item) => {
+            const latest = PRODUCTS.find((p) => p.id === item.product?.id);
+            return latest ? { ...item, product: latest } : null;
+          })
+          .filter((item): item is CartItem => item !== null);
+        setCart(synced);
+      }
       if (savedWishlist) setWishlist(JSON.parse(savedWishlist));
       if (savedClub) setSelectedClubPlanId(savedClub);
       if (savedCoupon) setActiveCouponCode(savedCoupon);

@@ -68,7 +68,7 @@ function ShopCatalogInner() {
   const [minDiscount, setMinDiscount] = useState<number>(
     Number(searchParams.get("discount") || 0)
   );
-  const [maxPrice, setMaxPrice] = useState<number>(5000);
+  const [maxPrice, setMaxPrice] = useState<number>(10);
   const [sortBy, setSortBy] = useState<SortMode>("featured");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -92,7 +92,7 @@ function ShopCatalogInner() {
     setSelectedFit("all");
     setSelectedSize("all");
     setMinDiscount(0);
-    setMaxPrice(5000);
+    setMaxPrice(10);
     setSortBy("featured");
   };
 
@@ -316,9 +316,9 @@ function ShopCatalogInner() {
         </div>
         <input
           type="range"
-          min={699}
-          max={5000}
-          step={100}
+          min={1}
+          max={10}
+          step={1}
           value={maxPrice}
           onChange={(e) => setMaxPrice(Number(e.target.value))}
           className="w-full accent-crimson"
