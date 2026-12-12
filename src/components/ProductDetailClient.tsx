@@ -417,7 +417,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
           <div className="mt-6 rounded-2xl border border-obsidian-border bg-obsidian-card p-4">
             <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-cream">
               <Truck className="h-4 w-4 text-crimson" />
-              Check Free Express Delivery &amp; COD
+              Check Free Express Delivery ETA
             </div>
             <form onSubmit={handlePinCheck} className="mt-3 flex gap-2">
               <div className="relative flex-1">

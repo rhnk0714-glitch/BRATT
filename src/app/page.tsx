@@ -700,7 +700,7 @@ export default function HomePage() {
               {
                 icon: ShieldCheck,
                 title: "Direct 1-Tap UPI Checkout",
-                desc: "Jump straight into GPay, PhonePe, Paytm, or BHIM with zero payment gateway fees.",
+                desc: "Jump straight into GPay, PhonePe, Paytm, MobiKwik, or BHIM with zero payment gateway fees.",
               },
             ].map((item) => (
               <div

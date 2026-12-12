@@ -559,7 +559,7 @@ export function CartDrawer() {
 
               <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-gray-400">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                100% Direct UPI (GPay / PhonePe / Paytm / BHIM) • 14-Day Easy Returns
+                100% Direct UPI (GPay / PhonePe / Paytm / MobiKwik / BHIM) • 14-Day Easy Returns
               </p>
             </div>
           </>

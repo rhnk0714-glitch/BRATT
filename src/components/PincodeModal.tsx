@@ -56,7 +56,7 @@ export function PincodeModal() {
               Check Express Delivery
             </h3>
             <p className="mt-1 text-xs text-gray-400">
-              Enter your 6-digit Indian pincode for exact ETA, Express Dispatch & COD eligibility.
+              Enter your 6-digit Indian pincode for exact ETA &amp; Express Dispatch eligibility.
             </p>
           </div>
           <button
@@ -107,7 +107,7 @@ export function PincodeModal() {
                 <Zap className="h-3 w-3 text-gold" /> ETA: {deliveryEstimate.eta}
               </span>
               <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="h-3 w-3 text-emerald-400" /> Direct UPI &amp; COD Verified
+                <ShieldCheck className="h-3 w-3 text-emerald-400" /> Direct UPI &amp; Express Verified
               </span>
             </div>
           </div>

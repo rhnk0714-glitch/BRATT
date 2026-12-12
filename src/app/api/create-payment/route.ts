@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       transactionRef: payload.transactionRef,
-      upiId: payload.upiId,
+      payeeName: payload.payeeName,
       amount: payload.amount,
       links: payload.links,
     });

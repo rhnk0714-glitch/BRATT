@@ -339,7 +339,7 @@ export default function CartPage() {
 
               <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-gray-400">
                 <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                GPay • PhonePe • Paytm • BHIM Direct UPI • COD
+                GPay • PhonePe • Paytm • MobiKwik • BHIM Direct UPI
               </p>
             </div>
           </div>

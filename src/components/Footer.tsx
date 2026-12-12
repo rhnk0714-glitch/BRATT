@@ -148,7 +148,7 @@ export function Footer() {
                 DIRECT UPI INSTANT CHECKOUT
               </p>
               <p className="mt-1 text-[11px] text-gray-400">
-                1-Tap Google Pay • PhonePe • Paytm • BHIM UPI • Cash on Delivery
+                1-Tap Google Pay • PhonePe • Paytm • MobiKwik • BHIM UPI
               </p>
             </div>
           </div>

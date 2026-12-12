@@ -6,7 +6,7 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
-  Copy,
+  ChevronDown,
   ExternalLink,
   Lock,
   QrCode,
@@ -14,14 +14,12 @@ import {
   Smartphone,
   Sparkles,
   Truck,
-  Wallet,
   X,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import {
   createDirectUpiPayload,
   PAYEE_NAME,
-  UPI_ID,
   UpiAppKey,
 } from "@/lib/upi";
 import { assetPath, cn, formatINR } from "@/lib/utils";
@@ -29,7 +27,6 @@ import { assetPath, cn, formatINR } from "@/lib/utils";
 interface OrderReceipt {
   orderNumber: string;
   transactionRef: string;
-  upiId: string;
   utrNumber?: string;
   method: string;
   amount: number;
@@ -38,41 +35,61 @@ interface OrderReceipt {
   pincode: string;
 }
 
-const UPI_APPS: {
+const UPI_APP_OPTIONS: {
   id: UpiAppKey;
-  label: string;
-  shortLabel: string;
-  bgClass: string;
+  name: string;
+  subtitle: string;
+  badgeText: string;
+  badgeClass: string;
+  buttonClass: string;
 }[] = [
   {
-    id: "any",
-    label: "Open Any UPI App",
-    shortLabel: "Any UPI",
-    bgClass: "bg-[#111827] hover:bg-[#1f2937] border border-white/15",
-  },
-  {
     id: "gpay",
-    label: "Pay with Google Pay",
-    shortLabel: "Google Pay",
-    bgClass: "bg-[#1a73e8] hover:bg-[#155ec0]",
+    name: "Google Pay",
+    subtitle: "Instant GPay UPI checkout",
+    badgeText: "GPay",
+    badgeClass: "bg-[#1a73e8] text-white",
+    buttonClass: "bg-[#1a73e8] hover:bg-[#155ec0] text-white",
   },
   {
     id: "phonepe",
-    label: "Pay with PhonePe",
-    shortLabel: "PhonePe",
-    bgClass: "bg-[#5f259f] hover:bg-[#4c1d80]",
+    name: "PhonePe",
+    subtitle: "Pay directly via PhonePe app",
+    badgeText: "Pe",
+    badgeClass: "bg-[#5f259f] text-white",
+    buttonClass: "bg-[#5f259f] hover:bg-[#4c1d80] text-white",
   },
   {
     id: "paytm",
-    label: "Pay with Paytm",
-    shortLabel: "Paytm",
-    bgClass: "bg-[#00baf2] hover:bg-[#009ece] text-obsidian",
+    name: "Paytm",
+    subtitle: "Paytm UPI & Wallet linked bank",
+    badgeText: "Paytm",
+    badgeClass: "bg-[#00baf2] text-obsidian",
+    buttonClass: "bg-[#00baf2] hover:bg-[#009ece] text-obsidian",
+  },
+  {
+    id: "mobikwik",
+    name: "MobiKwik",
+    subtitle: "MobiKwik UPI & Pocket UPI",
+    badgeText: "MK",
+    badgeClass: "bg-[#2563eb] text-white",
+    buttonClass: "bg-[#2563eb] hover:bg-[#1d4ed8] text-white",
   },
   {
     id: "bhim",
-    label: "Pay with BHIM",
-    shortLabel: "BHIM",
-    bgClass: "bg-[#f97316] hover:bg-[#ea580c]",
+    name: "BHIM UPI",
+    subtitle: "NPCI Official BHIM app",
+    badgeText: "BHIM",
+    badgeClass: "bg-[#f97316] text-white",
+    buttonClass: "bg-[#f97316] hover:bg-[#ea580c] text-white",
+  },
+  {
+    id: "any",
+    name: "Other UPI App",
+    subtitle: "Open system UPI app chooser",
+    badgeText: "UPI",
+    badgeClass: "bg-obsidian-surface text-gold border border-gold/40",
+    buttonClass: "bg-crimson hover:bg-crimson-bright text-cream",
   },
 ];
 
@@ -104,14 +121,12 @@ export default function CheckoutPage() {
     state: "Maharashtra",
   });
 
-  const [paymentMethod, setPaymentMethod] = useState<"upi" | "cod">("upi");
+  const [selectedApp, setSelectedApp] = useState<UpiAppKey>("gpay");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [paymentNote, setPaymentNote] = useState("BRATT Drop '26 Order");
-  const [copiedField, setCopiedField] = useState<"upi" | "link" | null>(null);
-  const [selectedAppLabel, setSelectedAppLabel] = useState<string>("Direct UPI");
   const [utrInput, setUtrInput] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  // Direct UPI Launcher Modal State
+  // Payment Launcher Modal State
   const [upiModal, setUpiModal] = useState<{
     open: boolean;
     txnRef: string;
@@ -125,8 +140,12 @@ export default function CheckoutPage() {
   const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
 
   const finalPayable = grandTotal;
+  const activeOption =
+    UPI_APP_OPTIONS.find((opt) => opt.id === selectedApp) ?? UPI_APP_OPTIONS[0];
 
-  // Build fresh UPI payload dynamically for both inline links and modal
+  const isAndroid =
+    typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
+
   const activeTxnRef = upiModal.txnRef || `TXN_${cart.length}_${finalPayable}`;
   const upiPayload = useMemo(
     () =>
@@ -134,8 +153,9 @@ export default function CheckoutPage() {
         amount: finalPayable,
         note: paymentNote.trim() || "BRATT Order",
         orderId: activeTxnRef,
+        isAndroid,
       }),
-    [finalPayable, paymentNote, activeTxnRef]
+    [finalPayable, paymentNote, activeTxnRef, isAndroid]
   );
 
   const qrCodeUrl = useMemo(() => {
@@ -144,42 +164,22 @@ export default function CheckoutPage() {
     )}`;
   }, [upiPayload.links.any]);
 
-  const handleCopyText = (value: string, field: "upi" | "link") => {
-    navigator.clipboard?.writeText(value).catch(() => {});
-    setCopiedField(field);
-    showToast(
-      field === "upi" ? "UPI ID Copied" : "UPI Payment Link Copied",
-      value,
-      "gold"
-    );
-    setTimeout(() => setCopiedField(null), 2000);
-  };
-
-  const launchUpiApp = (appKey: UpiAppKey, appLabel: string) => {
-    const freshTxn = upiModal.txnRef || `TXN_${Date.now()}`;
-    const freshOrder =
-      upiModal.orderNumber || `BRT-${Math.floor(100000 + Math.random() * 900000)}`;
-
+  const triggerUpiLaunch = (appKey: UpiAppKey, txnRef: string, orderNum: string) => {
+    const option =
+      UPI_APP_OPTIONS.find((o) => o.id === appKey) ?? UPI_APP_OPTIONS[0];
     const freshPayload = createDirectUpiPayload({
       amount: finalPayable,
-      note: paymentNote.trim() || `BRATT Order ${freshOrder}`,
-      orderId: freshTxn,
-    });
-
-    setSelectedAppLabel(appLabel);
-    setUpiModal({
-      open: true,
-      txnRef: freshTxn,
-      orderNumber: freshOrder,
+      note: paymentNote.trim() || `BRATT Order ${orderNum}`,
+      orderId: txnRef,
+      isAndroid,
     });
 
     showToast(
-      `Launching ${appLabel}`,
-      `₹${Number(finalPayable).toFixed(2)} → ${UPI_ID}`,
+      `Opening ${option.name}`,
+      `Complete ₹${Number(finalPayable).toFixed(2)} payment for ${PAYEE_NAME}`,
       "emerald"
     );
 
-    // Immediately launch the selected UPI app on mobile devices
     if (typeof window !== "undefined") {
       window.location.href = freshPayload.links[appKey] || freshPayload.links.any;
     }
@@ -191,7 +191,6 @@ export default function CheckoutPage() {
     setReceipt({
       orderNumber,
       transactionRef: txnRef,
-      upiId: UPI_ID,
       utrNumber: utrInput.trim() || undefined,
       method,
       amount: finalPayable,
@@ -208,28 +207,26 @@ export default function CheckoutPage() {
     );
   };
 
-  const handleCheckoutSubmit = async (e: React.FormEvent) => {
+  const handleCheckoutSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return;
 
     const freshOrder = `BRT-${Math.floor(100000 + Math.random() * 900000)}`;
     const freshTxn = `TXN_${Date.now()}`;
 
-    if (paymentMethod === "cod") {
-      setLoading(true);
-      setTimeout(() => {
-        setLoading(false);
-        finalizeOrder("Cash on Delivery (COD)", `COD_${Date.now()}`, freshOrder);
-      }, 450);
-      return;
-    }
-
-    // Open Direct UPI Payment Launcher Modal with live deep links & QR
     setUpiModal({
       open: true,
       txnRef: freshTxn,
       orderNumber: freshOrder,
     });
+
+    // On mobile, immediately trigger the selected UPI app from the dropdown
+    if (
+      typeof navigator !== "undefined" &&
+      /android|iphone|ipad|ipod/i.test(navigator.userAgent)
+    ) {
+      triggerUpiLaunch(selectedApp, freshTxn, freshOrder);
+    }
   };
 
   // STEP 3: ORDER CONFIRMATION RECEIPT
@@ -241,7 +238,7 @@ export default function CheckoutPage() {
             <CheckCircle2 className="h-9 w-9" />
           </div>
           <span className="mt-4 inline-block rounded-full bg-emerald-500/15 px-3 py-1 font-mono text-[11px] font-bold uppercase text-emerald-300">
-            DIRECT UPI ORDER CONFIRMED
+            UPI PAYMENT CONFIRMED
           </span>
           <h1 className="mt-3 font-display text-3xl font-extrabold uppercase text-cream">
             WELCOME TO THE BLOCK, {receipt.customerName.split(" ")[0].toUpperCase()}.
@@ -264,8 +261,8 @@ export default function CheckoutPage() {
               <span className="text-cream">{receipt.transactionRef}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-400">RECEIVER UPI ID</span>
-              <span className="text-cream">{receipt.upiId}</span>
+              <span className="text-gray-400">MERCHANT</span>
+              <span className="text-cream">{PAYEE_NAME} India Archive</span>
             </div>
             {receipt.utrNumber && (
               <div className="flex justify-between">
@@ -274,7 +271,7 @@ export default function CheckoutPage() {
               </div>
             )}
             <div className="flex justify-between">
-              <span className="text-gray-400">METHOD</span>
+              <span className="text-gray-400">PAYMENT APP</span>
               <span className="text-emerald-400">{receipt.method}</span>
             </div>
             <div className="flex justify-between border-t border-obsidian-border pt-2.5 text-sm font-extrabold">
@@ -333,7 +330,7 @@ export default function CheckoutPage() {
         </span>
         <span className="text-gray-600">→</span>
         <span className="rounded-full bg-crimson px-3.5 py-1.5 font-bold text-cream">
-          02 SHIPPING &amp; DIRECT UPI
+          02 SHIPPING &amp; UPI PAYMENT
         </span>
         <span className="text-gray-600">→</span>
         <span className="rounded-full bg-obsidian px-3.5 py-1.5 text-gray-500">
@@ -345,7 +342,7 @@ export default function CheckoutPage() {
         onSubmit={handleCheckoutSubmit}
         className="grid grid-cols-1 gap-8 lg:grid-cols-12"
       >
-        {/* Left: Shipping + Direct UPI App Launcher */}
+        {/* Left: Shipping + UPI App Dropdown Selector (No COD, No Raw UPI ID Shown) */}
         <div className="space-y-6 lg:col-span-7">
           {/* Shipping Card */}
           <div className="rounded-3xl border border-obsidian-border bg-obsidian-card p-6 sm:p-8">
@@ -457,143 +454,148 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* Direct UPI Payment Section (Embedded UPI Deep Link Launcher) */}
+          {/* Payment Method: Sleek UPI App Dropdown Selector */}
           <div className="rounded-3xl border border-obsidian-border bg-obsidian-card p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Lock className="h-5 w-5 text-emerald-400" />
                 <h2 className="font-display text-lg font-extrabold uppercase text-cream">
-                  Direct UPI Payment
+                  UPI Payment
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => handleCopyText(UPI_ID, "upi")}
-                className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/40 bg-indigo-500/15 px-3 py-1 font-mono text-[11px] font-bold text-indigo-300 transition hover:border-indigo-400"
-                title="Click to copy receiver UPI ID"
-              >
-                <span>{UPI_ID}</span>
-                {copiedField === "upi" ? (
-                  <Check className="h-3 w-3 text-emerald-400" />
-                ) : (
-                  <Copy className="h-3 w-3 opacity-80" />
-                )}
-              </button>
+              <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-3 py-1 font-mono text-[10px] font-bold uppercase text-emerald-300">
+                100% SECURE PREPAID
+              </span>
             </div>
 
-            <div className="mt-5 space-y-3">
-              {/* Option 1: Direct UPI App Launch */}
-              <div
-                onClick={() => setPaymentMethod("upi")}
-                className={cn(
-                  "cursor-pointer rounded-2xl border p-4 transition",
-                  paymentMethod === "upi"
-                    ? "border-crimson bg-crimson/10"
-                    : "border-obsidian-border bg-obsidian hover:border-obsidian-hover"
-                )}
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3">
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      checked={paymentMethod === "upi"}
-                      onChange={() => setPaymentMethod("upi")}
-                      className="mt-1 accent-crimson"
-                    />
+            <div className="mt-5 rounded-2xl border border-crimson/50 bg-crimson/5 p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="font-display text-sm font-extrabold uppercase text-cream">
+                    Select Your Preferred UPI App
+                  </span>
+                  <p className="mt-1 text-xs text-gray-300">
+                    Choose the app you&apos;d like to pay from — GPay, PhonePe, Paytm,
+                    MobiKwik, or BHIM. Launches your app automatically with{" "}
+                    <strong className="font-mono text-gold">
+                      ₹{Number(finalPayable).toFixed(2)}
+                    </strong>{" "}
+                    pre-filled.
+                  </p>
+                </div>
+                <Smartphone className="h-5 w-5 shrink-0 text-crimson-bright" />
+              </div>
+
+              {/* Custom E-Commerce Payment App Dropdown */}
+              <div className="relative mt-4">
+                <label
+                  htmlFor="upi-app-dropdown"
+                  className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-gray-400"
+                >
+                  Pay Using App
+                </label>
+
+                <button
+                  id="upi-app-dropdown"
+                  type="button"
+                  onClick={() => setDropdownOpen((open) => !open)}
+                  aria-expanded={dropdownOpen}
+                  aria-haspopup="listbox"
+                  className="flex w-full items-center justify-between rounded-xl border border-obsidian-hover bg-obsidian px-4 py-3.5 text-left transition hover:border-cream focus:border-crimson focus:outline-none"
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={cn(
+                        "flex h-9 min-w-[3.25rem] items-center justify-center rounded-lg px-2 font-mono text-[11px] font-extrabold",
+                        activeOption.badgeClass
+                      )}
+                    >
+                      {activeOption.badgeText}
+                    </span>
                     <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-display text-sm font-extrabold uppercase text-cream">
-                          Pay Directly via UPI App (Zero Fee)
-                        </span>
-                        <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
-                          INSTANT APP LAUNCH
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-gray-300">
-                        Jump straight to <strong>Google Pay</strong>, <strong>PhonePe</strong>,{" "}
-                        <strong>Paytm</strong>, or <strong>BHIM</strong> paying{" "}
-                        <strong className="font-mono text-gold">
-                          ₹{Number(finalPayable).toFixed(2)}
-                        </strong>{" "}
-                        directly to <code className="text-cream">{UPI_ID}</code>.
-                      </p>
+                      <span className="block text-sm font-extrabold text-cream">
+                        {activeOption.name}
+                      </span>
+                      <span className="block text-[11px] text-gray-400">
+                        {activeOption.subtitle}
+                      </span>
                     </div>
                   </div>
-                  <Smartphone className="h-5 w-5 shrink-0 text-crimson-bright" />
-                </div>
+                  <ChevronDown
+                    className={cn(
+                      "h-5 w-5 text-gray-300 transition-transform duration-200",
+                      dropdownOpen && "rotate-180 text-crimson-bright"
+                    )}
+                  />
+                </button>
 
-                {/* Inline Note & Instant UPI App Buttons */}
-                {paymentMethod === "upi" && (
-                  <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
-                    <div>
-                      <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                        UPI Payment Note (Optional)
-                      </label>
-                      <input
-                        type="text"
-                        value={paymentNote}
-                        onChange={(e) => setPaymentNote(e.target.value)}
-                        placeholder="BRATT Drop '26 Order"
-                        className="w-full rounded-xl border border-obsidian-border bg-obsidian px-3.5 py-2.5 text-xs text-cream focus:border-crimson focus:outline-none"
-                      />
-                    </div>
-
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      Instant 1-Tap UPI App Launch (Mobile) or Click Pay Button for QR:
-                    </p>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {UPI_APPS.map((app) => (
+                {dropdownOpen && (
+                  <div
+                    role="listbox"
+                    className="mt-2 overflow-hidden rounded-xl border border-obsidian-hover bg-obsidian shadow-2xl"
+                  >
+                    {UPI_APP_OPTIONS.map((opt) => {
+                      const isSelected = opt.id === selectedApp;
+                      return (
                         <button
-                          key={app.id}
+                          key={opt.id}
                           type="button"
-                          onClick={(ev) => {
-                            ev.stopPropagation();
-                            launchUpiApp(app.id, app.label);
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => {
+                            setSelectedApp(opt.id);
+                            setDropdownOpen(false);
                           }}
                           className={cn(
-                            "flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold text-white transition",
-                            app.bgClass,
-                            app.id === "any" && "sm:col-span-2"
+                            "flex w-full items-center justify-between border-b border-obsidian-border/60 px-4 py-3 text-left transition last:border-b-0",
+                            isSelected
+                              ? "bg-crimson/15 text-cream"
+                              : "hover:bg-obsidian-card text-gray-200"
                           )}
                         >
-                          <span>{app.label}</span>
-                          <ExternalLink className="h-3.5 w-3.5 opacity-80" />
+                          <div className="flex items-center gap-3">
+                            <span
+                              className={cn(
+                                "flex h-8 min-w-[3.1rem] items-center justify-center rounded-lg px-2 font-mono text-[10px] font-extrabold",
+                                opt.badgeClass
+                              )}
+                            >
+                              {opt.badgeText}
+                            </span>
+                            <div>
+                              <span className="block text-xs font-extrabold text-cream">
+                                {opt.name}
+                              </span>
+                              <span className="block text-[11px] text-gray-400">
+                                {opt.subtitle}
+                              </span>
+                            </div>
+                          </div>
+                          {isSelected && (
+                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-crimson text-cream">
+                              <Check className="h-3.5 w-3.5" />
+                            </span>
+                          )}
                         </button>
-                      ))}
-                    </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
 
-              {/* Option 2: COD */}
-              <label
-                className={cn(
-                  "flex cursor-pointer items-start justify-between gap-4 rounded-2xl border p-4 transition",
-                  paymentMethod === "cod"
-                    ? "border-gold bg-gold/10"
-                    : "border-obsidian-border bg-obsidian hover:border-obsidian-hover"
-                )}
-              >
-                <div className="flex items-start gap-3">
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    checked={paymentMethod === "cod"}
-                    onChange={() => setPaymentMethod("cod")}
-                    className="mt-1 accent-crimson"
-                  />
-                  <div>
-                    <span className="font-display text-sm font-extrabold uppercase text-cream">
-                      Cash On Delivery (Pay at Doorstep)
-                    </span>
-                    <p className="mt-1 text-xs text-gray-400">
-                      Pay via cash or UPI QR on delivery. Free doorstep collection.
-                    </p>
-                  </div>
-                </div>
-                <Wallet className="h-5 w-5 shrink-0 text-gold" />
-              </label>
+              {/* Optional Order Note */}
+              <div className="mt-4">
+                <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                  Order Note (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={paymentNote}
+                  onChange={(e) => setPaymentNote(e.target.value)}
+                  placeholder="BRATT Drop '26 Order"
+                  className="w-full rounded-xl border border-obsidian-border bg-obsidian px-3.5 py-2.5 text-xs text-cream focus:border-crimson focus:outline-none"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -685,26 +687,21 @@ export default function CheckoutPage() {
 
             <button
               type="submit"
-              disabled={loading}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-crimson py-4 font-display text-xs font-extrabold uppercase tracking-wider text-cream shadow-xl shadow-crimson/30 transition hover:bg-crimson-bright disabled:opacity-50 sm:text-sm"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-crimson py-4 font-display text-xs font-extrabold uppercase tracking-wider text-cream shadow-xl shadow-crimson/30 transition hover:bg-crimson-bright sm:text-sm"
             >
               <ShieldCheck className="h-4 w-4" />
-              {loading
-                ? "Processing Order..."
-                : paymentMethod === "upi"
-                ? `Pay ₹${Number(finalPayable).toFixed(2)} via Direct UPI`
-                : `Confirm COD Order — ₹${Number(finalPayable).toFixed(2)}`}
+              Pay ₹{Number(finalPayable).toFixed(2)} with {activeOption.name}
             </button>
 
             <p className="mt-3 text-center font-mono text-[10px] text-gray-400">
-              Direct Merchant UPI: <span className="text-cream">{UPI_ID}</span> ({PAYEE_NAME})
+              Secured Prepaid UPI • GPay, PhonePe, Paytm, MobiKwik &amp; BHIM
             </p>
           </div>
         </div>
       </form>
 
       {/* =====================================================================
-          DIRECT UPI APP LAUNCHER & QR MODAL (Mobile Deep Links + Desktop QR)
+          UPI PAYMENT MODAL (Zero Raw UPI ID Exposed — App Switcher + QR)
       ====================================================================== */}
       {upiModal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
@@ -717,10 +714,10 @@ export default function CheckoutPage() {
                 </div>
                 <div>
                   <p className="font-display text-sm font-extrabold uppercase">
-                    Direct UPI Payment
+                    {PAYEE_NAME} Secure UPI
                   </p>
                   <p className="font-mono text-[10px] opacity-90">
-                    {UPI_ID} • {upiModal.txnRef}
+                    Order #{upiModal.orderNumber}
                   </p>
                 </div>
               </div>
@@ -741,80 +738,65 @@ export default function CheckoutPage() {
             </div>
 
             <div className="space-y-4 p-5">
-              {/* Receiver Badge & Copy */}
-              <div className="flex items-center justify-between rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-3.5 py-2.5">
-                <div>
-                  <span className="block font-mono text-[10px] uppercase text-indigo-300">
-                    Paying To ({PAYEE_NAME})
-                  </span>
-                  <span className="font-mono text-xs font-extrabold text-cream">
-                    {UPI_ID}
-                  </span>
-                </div>
+              {/* App Switcher Select + Launch Button */}
+              <div className="space-y-2.5 rounded-2xl border border-obsidian-border bg-obsidian p-4">
+                <label
+                  htmlFor="modal-upi-select"
+                  className="block font-mono text-[10px] font-bold uppercase tracking-wider text-gray-400"
+                >
+                  Selected UPI App
+                </label>
+                <select
+                  id="modal-upi-select"
+                  value={selectedApp}
+                  onChange={(e) => setSelectedApp(e.target.value as UpiAppKey)}
+                  className="w-full rounded-xl border border-obsidian-hover bg-obsidian-card px-3.5 py-2.5 text-xs font-bold text-cream focus:border-crimson focus:outline-none"
+                >
+                  {UPI_APP_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.name} — {opt.subtitle}
+                    </option>
+                  ))}
+                </select>
+
                 <button
                   type="button"
-                  onClick={() => handleCopyText(UPI_ID, "upi")}
-                  className="inline-flex items-center gap-1 rounded-lg bg-obsidian px-2.5 py-1.5 font-mono text-[11px] font-bold text-gold hover:bg-obsidian-card"
-                >
-                  {copiedField === "upi" ? (
-                    <>
-                      <Check className="h-3 w-3 text-emerald-400" /> Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3 w-3" /> Copy ID
-                    </>
+                  onClick={() =>
+                    triggerUpiLaunch(
+                      selectedApp,
+                      upiModal.txnRef,
+                      upiModal.orderNumber
+                    )
+                  }
+                  className={cn(
+                    "flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-xs font-extrabold uppercase tracking-wider transition",
+                    activeOption.buttonClass
                   )}
+                >
+                  <span>Open {activeOption.name} &amp; Pay ₹{Number(finalPayable).toFixed(2)}</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
                 </button>
               </div>
 
               {/* Scannable UPI QR Code for Desktop */}
               <div className="flex flex-col items-center rounded-2xl border border-obsidian-border bg-obsidian p-4 text-center">
                 <div className="mb-2 inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-gold">
-                  <QrCode className="h-3.5 w-3.5" /> Scan with GPay / PhonePe / Paytm / BHIM
+                  <QrCode className="h-3.5 w-3.5" /> Or Scan QR via GPay / PhonePe / Paytm / MobiKwik
                 </div>
                 <div className="overflow-hidden rounded-xl bg-white p-2">
                   <img
                     src={qrCodeUrl}
-                    alt={`UPI QR Code for ${UPI_ID}`}
+                    alt="BRATT Secure UPI Payment QR"
                     className="h-40 w-40 object-contain"
                   />
                 </div>
                 <p className="mt-2 font-mono text-[11px] text-gray-400">
-                  Amount pre-locked: <strong className="text-cream">₹{Number(finalPayable).toFixed(2)}</strong>
+                  Amount locked:{" "}
+                  <strong className="text-cream">
+                    ₹{Number(finalPayable).toFixed(2)}
+                  </strong>
                 </p>
               </div>
-
-              {/* 5 Direct Mobile App Deep Link Buttons */}
-              <div className="space-y-2">
-                <p className="text-center font-mono text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                  Or Tap Directly On Mobile To Launch App
-                </p>
-                {UPI_APPS.map((app) => (
-                  <button
-                    key={app.id}
-                    type="button"
-                    onClick={() => launchUpiApp(app.id, app.label)}
-                    className={cn(
-                      "flex w-full items-center justify-center gap-2 rounded-xl py-3 text-xs font-extrabold text-white transition",
-                      app.bgClass
-                    )}
-                  >
-                    <span>{app.label}</span>
-                    <ExternalLink className="h-3.5 w-3.5 opacity-80" />
-                  </button>
-                ))}
-              </div>
-
-              {/* Copy raw upi:// link */}
-              <button
-                type="button"
-                onClick={() => handleCopyText(upiPayload.links.any, "link")}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-obsidian-border bg-obsidian py-2 font-mono text-[11px] text-gray-300 hover:border-gold hover:text-gold"
-              >
-                <Copy className="h-3 w-3" />
-                {copiedField === "link" ? "UPI Deep Link Copied!" : "Copy Raw upi://pay Link"}
-              </button>
 
               {/* Optional UTR + Confirm Order */}
               <div className="space-y-2.5 border-t border-obsidian-border pt-4">
@@ -834,7 +816,7 @@ export default function CheckoutPage() {
                   type="button"
                   onClick={() =>
                     finalizeOrder(
-                      selectedAppLabel,
+                      activeOption.name,
                       upiModal.txnRef,
                       upiModal.orderNumber
                     )
