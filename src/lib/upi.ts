@@ -41,14 +41,23 @@ export function buildUpiParams({
 }
 
 export function getAppLinks(queryPart: string, isAndroid = false): UpiAppLinks {
+  if (isAndroid) {
+    return {
+      any: `upi://pay?${queryPart}`,
+      gpay: `intent://pay?${queryPart}#Intent;scheme=upi;package=com.google.android.apps.nbu.paisa.user;end`,
+      phonepe: `intent://pay?${queryPart}#Intent;scheme=upi;package=com.phonepe.app;end`,
+      paytm: `intent://pay?${queryPart}#Intent;scheme=upi;package=net.one97.paytm;end`,
+      mobikwik: `intent://pay?${queryPart}#Intent;scheme=upi;package=com.mobikwik_new;end`,
+      bhim: `intent://pay?${queryPart}#Intent;scheme=upi;package=in.org.npci.upiapp;end`,
+    };
+  }
+
   return {
     any: `upi://pay?${queryPart}`,
     gpay: `tez://upi/pay?${queryPart}`,
     phonepe: `phonepe://pay?${queryPart}`,
     paytm: `paytmmp://pay?${queryPart}`,
-    mobikwik: isAndroid
-      ? `intent://pay?${queryPart}#Intent;scheme=upi;package=com.mobikwik_new;end`
-      : `mobikwik://upi/pay?${queryPart}`,
+    mobikwik: `mobikwik://upi/pay?${queryPart}`,
     bhim: `bhim://upi/pay?${queryPart}`,
   };
 }
@@ -79,4 +88,31 @@ export function createDirectUpiPayload({
     queryPart,
     links,
   };
+}
+
+/**
+ * Validates Indian NPCI 12-digit numeric UPI UTR / Reference numbers
+ * and rejects obvious placeholder sequences (e.g. 000000000000, 123456789012).
+ */
+export function validateUpiUtr(utr: string): { valid: boolean; reason?: string } {
+  const cleaned = utr.trim();
+  if (!/^\d{12}$/.test(cleaned)) {
+    return {
+      valid: false,
+      reason: "Enter the exact 12-digit numeric UPI UTR / Reference No. from your payment receipt.",
+    };
+  }
+  if (/^(\d)\1{11}$/.test(cleaned)) {
+    return {
+      valid: false,
+      reason: "Invalid UTR number — repeated digits are not a real bank reference.",
+    };
+  }
+  if (cleaned === "123456789012" || cleaned === "987654321098") {
+    return {
+      valid: false,
+      reason: "Invalid UTR number — enter your genuine 12-digit UPI receipt reference.",
+    };
+  }
+  return { valid: true };
 }

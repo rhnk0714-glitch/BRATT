@@ -1,17 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowLeft,
   Check,
-  CheckCircle2,
   ChevronDown,
+  Clock,
   ExternalLink,
   Lock,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Truck,
   X,
 } from "lucide-react";
@@ -20,13 +20,14 @@ import {
   createDirectUpiPayload,
   PAYEE_NAME,
   UpiAppKey,
+  validateUpiUtr,
 } from "@/lib/upi";
 import { assetPath, cn, formatINR } from "@/lib/utils";
 
-interface OrderReceipt {
+interface PendingOrderReceipt {
   orderNumber: string;
   transactionRef: string;
-  utrNumber?: string;
+  utrNumber: string;
   method: string;
   amount: number;
   customerName: string;
@@ -123,7 +124,12 @@ export default function CheckoutPage() {
   const [selectedApp, setSelectedApp] = useState<UpiAppKey>("gpay");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [paymentNote, setPaymentNote] = useState("BRATT Drop '26 Order");
+
+  // Strict 2-Step Verification States (Prevents confirming without paying)
+  const [hasLaunchedApp, setHasLaunchedApp] = useState(false);
   const [utrInput, setUtrInput] = useState("");
+  const [utrError, setUtrError] = useState<string | null>(null);
+  const [paidConfirmedCheck, setPaidConfirmedCheck] = useState(false);
 
   // Payment Launcher Modal State
   const [upiModal, setUpiModal] = useState<{
@@ -136,7 +142,7 @@ export default function CheckoutPage() {
     orderNumber: "",
   });
 
-  const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
+  const [receipt, setReceipt] = useState<PendingOrderReceipt | null>(null);
 
   const finalPayable = grandTotal;
   const activeOption =
@@ -145,46 +151,73 @@ export default function CheckoutPage() {
   const isAndroid =
     typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
 
-  const triggerUpiLaunch = (appKey: UpiAppKey, txnRef: string, orderNum: string) => {
-    const option =
-      UPI_APP_OPTIONS.find((o) => o.id === appKey) ?? UPI_APP_OPTIONS[0];
-    const freshPayload = createDirectUpiPayload({
+  // Build live deep link for the currently selected app inside the modal
+  const modalLaunchHref = useMemo(() => {
+    const payload = createDirectUpiPayload({
       amount: finalPayable,
-      note: paymentNote.trim() || `BRATT Order ${orderNum}`,
-      orderId: txnRef,
+      note: paymentNote.trim() || `BRATT Order ${upiModal.orderNumber}`,
+      orderId: upiModal.txnRef || `TXN_${Date.now()}`,
       isAndroid,
     });
+    return payload.links[selectedApp] || payload.links.any;
+  }, [finalPayable, paymentNote, upiModal.orderNumber, upiModal.txnRef, isAndroid, selectedApp]);
 
+  const utrValidation = useMemo(() => validateUpiUtr(utrInput), [utrInput]);
+  const canSubmitVerification =
+    hasLaunchedApp && utrValidation.valid && paidConfirmedCheck;
+
+  const handleUpiAppLaunchClick = () => {
+    setHasLaunchedApp(true);
+    setUtrError(null);
     showToast(
-      `Opening ${option.name}`,
-      `Complete ₹${Number(finalPayable).toFixed(2)} payment for ${PAYEE_NAME}`,
-      "emerald"
+      `Launching ${activeOption.name}`,
+      `Complete ₹${Number(finalPayable).toFixed(2)} payment, then enter your 12-digit UTR`,
+      "gold"
     );
-
-    if (typeof window !== "undefined") {
-      window.location.href = freshPayload.links[appKey] || freshPayload.links.any;
-    }
   };
 
-  const finalizeOrder = (method: string, txnRef: string, orderNum?: string) => {
+  const handleSubmitPaymentProof = () => {
+    if (!hasLaunchedApp) {
+      setUtrError("Please open your UPI app and complete the payment first.");
+      return;
+    }
+
+    const check = validateUpiUtr(utrInput);
+    if (!check.valid) {
+      setUtrError(check.reason || "Enter a valid 12-digit UPI UTR number.");
+      return;
+    }
+
+    if (!paidConfirmedCheck) {
+      setUtrError("Confirm that your UPI transfer succeeded before submitting.");
+      return;
+    }
+
     const orderNumber =
-      orderNum || `BRT-${Math.floor(100000 + Math.random() * 900000)}`;
+      upiModal.orderNumber || `BRT-${Math.floor(100000 + Math.random() * 900000)}`;
+
     setReceipt({
       orderNumber,
-      transactionRef: txnRef,
-      utrNumber: utrInput.trim() || undefined,
-      method,
+      transactionRef: upiModal.txnRef,
+      utrNumber: utrInput.trim(),
+      method: activeOption.name,
       amount: finalPayable,
       customerName: form.fullName || "BRATT Rebel",
       city: form.city || "Mumbai",
       pincode: form.pincode || "400001",
     });
+
     setUpiModal({ open: false, txnRef: "", orderNumber: "" });
+    setHasLaunchedApp(false);
+    setUtrInput("");
+    setPaidConfirmedCheck(false);
+    setUtrError(null);
     clearCart();
+
     showToast(
-      `Order #${orderNumber} Confirmed!`,
-      "Dispatching from BRATT Archive within 24 hours",
-      "emerald"
+      `UTR Submitted for #${orderNumber}`,
+      "Order is pending bank verification before dispatch",
+      "gold"
     );
   };
 
@@ -195,47 +228,75 @@ export default function CheckoutPage() {
     const freshOrder = `BRT-${Math.floor(100000 + Math.random() * 900000)}`;
     const freshTxn = `TXN_${Date.now()}`;
 
+    setHasLaunchedApp(false);
+    setUtrInput("");
+    setUtrError(null);
+    setPaidConfirmedCheck(false);
+
     setUpiModal({
       open: true,
       txnRef: freshTxn,
       orderNumber: freshOrder,
     });
 
-    // On mobile, immediately trigger the selected UPI app from the dropdown
+    // On mobile devices, immediately launch the selected UPI app from the dropdown
     if (
       typeof navigator !== "undefined" &&
       /android|iphone|ipad|ipod/i.test(navigator.userAgent)
     ) {
-      triggerUpiLaunch(selectedApp, freshTxn, freshOrder);
+      const payload = createDirectUpiPayload({
+        amount: finalPayable,
+        note: paymentNote.trim() || `BRATT Order ${freshOrder}`,
+        orderId: freshTxn,
+        isAndroid,
+      });
+      setHasLaunchedApp(true);
+      window.location.href = payload.links[selectedApp] || payload.links.any;
     }
   };
 
-  // STEP 3: ORDER CONFIRMATION RECEIPT
+  // STEP 3: HONEST PENDING VERIFICATION RECEIPT (Never fake-confirmed without bank check)
   if (receipt) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
-        <div className="rounded-3xl border border-emerald-500/40 bg-obsidian-card p-8 text-center shadow-2xl">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
-            <CheckCircle2 className="h-9 w-9" />
+        <div className="rounded-3xl border border-gold/50 bg-obsidian-card p-8 text-center shadow-2xl">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gold/20 text-gold">
+            <Clock className="h-9 w-9" />
           </div>
-          <span className="mt-4 inline-block rounded-full bg-emerald-500/15 px-3 py-1 font-mono text-[11px] font-bold uppercase text-emerald-300">
-            UPI PAYMENT CONFIRMED
+          <span className="mt-4 inline-block rounded-full border border-gold/40 bg-gold/15 px-3.5 py-1 font-mono text-[11px] font-extrabold uppercase text-gold">
+            PAYMENT VERIFICATION PENDING
           </span>
-          <h1 className="mt-3 font-display text-3xl font-extrabold uppercase text-cream">
-            WELCOME TO THE BLOCK, {receipt.customerName.split(" ")[0].toUpperCase()}.
+          <h1 className="mt-3 font-display text-2xl font-extrabold uppercase text-cream sm:text-3xl">
+            UTR RECEIVED — VERIFYING PAYMENT
           </h1>
-          <p className="mt-2 text-xs text-gray-300 sm:text-sm">
-            Your heavyweight Drop &apos;26 haul is locked in for 24-hour priority dispatch to{" "}
+          <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-gray-300 sm:text-sm">
+            Your order for{" "}
             <strong className="text-cream">
               {receipt.city} ({receipt.pincode})
+            </strong>{" "}
+            is on hold until we verify UTR{" "}
+            <strong className="font-mono text-gold">#{receipt.utrNumber}</strong>{" "}
+            against our merchant bank credit of{" "}
+            <strong className="font-mono text-cream">
+              ₹{Number(receipt.amount).toFixed(2)}
             </strong>
-            .
+            . Orders without matched bank credits are automatically cancelled.
           </p>
 
           <div className="mt-6 space-y-2.5 rounded-2xl border border-obsidian-border bg-obsidian p-5 text-left font-mono text-xs">
             <div className="flex justify-between">
               <span className="text-gray-400">BRATT ORDER NO.</span>
               <span className="font-bold text-gold">#{receipt.orderNumber}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-400">PAYMENT STATUS</span>
+              <span className="font-bold text-amber-400">
+                PENDING BANK VERIFICATION
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-400">SUBMITTED 12-DIGIT UTR</span>
+              <span className="font-bold text-cream">{receipt.utrNumber}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">TRANSACTION REF</span>
@@ -245,27 +306,27 @@ export default function CheckoutPage() {
               <span className="text-gray-400">MERCHANT</span>
               <span className="text-cream">{PAYEE_NAME} India Archive</span>
             </div>
-            {receipt.utrNumber && (
-              <div className="flex justify-between">
-                <span className="text-gray-400">UPI UTR / REF</span>
-                <span className="text-emerald-400">{receipt.utrNumber}</span>
-              </div>
-            )}
             <div className="flex justify-between">
-              <span className="text-gray-400">PAYMENT APP</span>
-              <span className="text-emerald-400">{receipt.method}</span>
+              <span className="text-gray-400">SELECTED APP</span>
+              <span className="text-cream">{receipt.method}</span>
             </div>
             <div className="flex justify-between border-t border-obsidian-border pt-2.5 text-sm font-extrabold">
-              <span className="text-cream">AMOUNT PAID</span>
-              <span className="text-cream">
+              <span className="text-cream">EXPECTED AMOUNT</span>
+              <span className="text-gold">
                 ₹{Number(receipt.amount).toFixed(2)}
               </span>
             </div>
           </div>
 
-          <blockquote className="mt-6 font-display text-xs font-extrabold uppercase tracking-wider text-crimson-bright">
-            &ldquo;BUILT HEAVY. WORN LOUD. ZERO APOLOGIES.&rdquo;
-          </blockquote>
+          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-left text-xs text-amber-200">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <span>
+              Dispatch confirmation will be emailed to you only after{" "}
+              <strong>₹{Number(receipt.amount).toFixed(2)}</strong> is verified
+              in our merchant account against UTR{" "}
+              <strong className="font-mono">{receipt.utrNumber}</strong>.
+            </span>
+          </div>
 
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Link
@@ -315,7 +376,7 @@ export default function CheckoutPage() {
         </span>
         <span className="text-gray-600">→</span>
         <span className="rounded-full bg-obsidian px-3.5 py-1.5 text-gray-500">
-          03 CONFIRMATION
+          03 UTR VERIFICATION
         </span>
       </div>
 
@@ -323,7 +384,7 @@ export default function CheckoutPage() {
         onSubmit={handleCheckoutSubmit}
         className="grid grid-cols-1 gap-8 lg:grid-cols-12"
       >
-        {/* Left: Shipping + UPI App Dropdown Selector (No COD, No Raw UPI ID Shown) */}
+        {/* Left: Shipping + UPI App Dropdown Selector */}
         <div className="space-y-6 lg:col-span-7">
           {/* Shipping Card */}
           <div className="rounded-3xl border border-obsidian-border bg-obsidian-card p-6 sm:p-8">
@@ -457,11 +518,11 @@ export default function CheckoutPage() {
                   </span>
                   <p className="mt-1 text-xs text-gray-300">
                     Choose the app you&apos;d like to pay from — GPay, PhonePe, Paytm,
-                    MobiKwik, or BHIM. Launches your app automatically with{" "}
+                    MobiKwik, or BHIM. After completing{" "}
                     <strong className="font-mono text-gold">
                       ₹{Number(finalPayable).toFixed(2)}
                     </strong>{" "}
-                    pre-filled.
+                    in your app, you&apos;ll enter your 12-digit UTR reference to verify your order.
                   </p>
                 </div>
                 <Smartphone className="h-5 w-5 shrink-0 text-crimson-bright" />
@@ -675,14 +736,14 @@ export default function CheckoutPage() {
             </button>
 
             <p className="mt-3 text-center font-mono text-[10px] text-gray-400">
-              Secured Prepaid UPI • GPay, PhonePe, Paytm, MobiKwik &amp; BHIM
+              Verified 12-Digit UTR Required • GPay, PhonePe, Paytm, MobiKwik &amp; BHIM
             </p>
           </div>
         </div>
       </form>
 
       {/* =====================================================================
-          UPI PAYMENT MODAL (Zero Raw UPI ID Exposed — Direct App Launcher)
+          STRICT 2-STEP UPI PAYMENT MODAL (App Launch + Mandatory 12-Digit UTR)
       ====================================================================== */}
       {upiModal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
@@ -712,6 +773,7 @@ export default function CheckoutPage() {
                     setUpiModal({ open: false, txnRef: "", orderNumber: "" })
                   }
                   className="rounded-lg bg-white/10 p-1 hover:bg-white/20"
+                  aria-label="Cancel Payment"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -719,14 +781,22 @@ export default function CheckoutPage() {
             </div>
 
             <div className="space-y-4 p-5">
-              {/* App Switcher Select + Launch Button */}
+              {/* STEP 1: Launch Selected UPI App */}
               <div className="space-y-2.5 rounded-2xl border border-obsidian-border bg-obsidian p-4">
-                <label
-                  htmlFor="modal-upi-select"
-                  className="block font-mono text-[10px] font-bold uppercase tracking-wider text-gray-400"
-                >
-                  Selected UPI App
-                </label>
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="modal-upi-select"
+                    className="font-mono text-[10px] font-bold uppercase tracking-wider text-gold"
+                  >
+                    Step 1: Open UPI App &amp; Pay ₹{Number(finalPayable).toFixed(2)}
+                  </label>
+                  {hasLaunchedApp && (
+                    <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-400">
+                      APP OPENED ✓
+                    </span>
+                  )}
+                </div>
+
                 <select
                   id="modal-upi-select"
                   value={selectedApp}
@@ -740,52 +810,109 @@ export default function CheckoutPage() {
                   ))}
                 </select>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    triggerUpiLaunch(
-                      selectedApp,
-                      upiModal.txnRef,
-                      upiModal.orderNumber
-                    )
-                  }
+                <a
+                  href={modalLaunchHref}
+                  onClick={handleUpiAppLaunchClick}
                   className={cn(
                     "flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-xs font-extrabold uppercase tracking-wider transition",
                     activeOption.buttonClass
                   )}
                 >
-                  <span>Open {activeOption.name} &amp; Pay ₹{Number(finalPayable).toFixed(2)}</span>
+                  <span>
+                    Open {activeOption.name} &amp; Pay ₹{Number(finalPayable).toFixed(2)}
+                  </span>
                   <ExternalLink className="h-3.5 w-3.5" />
-                </button>
+                </a>
+                <p className="text-center text-[11px] text-gray-400">
+                  Note: Direct UPI app links launch on mobile phones with the selected UPI app installed.
+                </p>
               </div>
 
-              {/* Optional UTR + Confirm Order */}
-              <div className="space-y-2.5 border-t border-obsidian-border pt-4">
-                <div>
-                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-gray-400">
-                    UPI Transaction / UTR Reference (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={utrInput}
-                    onChange={(e) => setUtrInput(e.target.value)}
-                    placeholder="e.g. 434512349876"
-                    className="w-full rounded-xl border border-obsidian-border bg-obsidian px-3.5 py-2.5 font-mono text-xs text-cream placeholder:text-gray-500 focus:border-emerald-400 focus:outline-none"
-                  />
+              {/* STEP 2: Mandatory 12-Digit UTR Proof (Locked Until Step 1) */}
+              <div
+                className={cn(
+                  "space-y-3 rounded-2xl border p-4 transition",
+                  hasLaunchedApp
+                    ? "border-gold/40 bg-obsidian"
+                    : "border-obsidian-border bg-obsidian/50 opacity-60"
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-gold">
+                    Step 2: Enter 12-Digit UPI UTR / Ref No. *
+                  </span>
+                  <span
+                    className={cn(
+                      "font-mono text-[10px] font-bold",
+                      utrValidation.valid ? "text-emerald-400" : "text-gray-400"
+                    )}
+                  >
+                    {utrInput.length}/12 digits
+                  </span>
                 </div>
+
+                {!hasLaunchedApp && (
+                  <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300">
+                    Complete Step 1 first — tap <strong>Open {activeOption.name} &amp; Pay</strong> above, pay ₹{Number(finalPayable).toFixed(2)}, then copy the 12-digit UTR from your payment receipt.
+                  </p>
+                )}
+
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={12}
+                  disabled={!hasLaunchedApp}
+                  value={utrInput}
+                  onChange={(e) => {
+                    const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 12);
+                    setUtrInput(digitsOnly);
+                    setUtrError(null);
+                  }}
+                  placeholder="Enter exact 12-digit UTR (e.g. 434512349876)"
+                  className="w-full rounded-xl border border-obsidian-border bg-obsidian-card px-3.5 py-3 font-mono text-xs font-bold tracking-wider text-cream placeholder:text-gray-500 focus:border-gold focus:outline-none disabled:cursor-not-allowed"
+                />
+
+                <label
+                  className={cn(
+                    "flex items-start gap-2.5 text-[11px] text-gray-300",
+                    hasLaunchedApp ? "cursor-pointer" : "cursor-not-allowed"
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    disabled={!hasLaunchedApp}
+                    checked={paidConfirmedCheck}
+                    onChange={(e) => {
+                      setPaidConfirmedCheck(e.target.checked);
+                      setUtrError(null);
+                    }}
+                    className="mt-0.5 accent-crimson"
+                  />
+                  <span>
+                    I have completed the ₹{Number(finalPayable).toFixed(2)} UPI transfer in{" "}
+                    <strong>{activeOption.name}</strong> and entered the exact 12-digit UTR from my receipt.
+                  </span>
+                </label>
+
+                {utrError && (
+                  <p className="rounded-lg bg-crimson/15 px-3 py-2 text-[11px] font-semibold text-crimson-bright">
+                    {utrError}
+                  </p>
+                )}
+
                 <button
                   type="button"
-                  onClick={() =>
-                    finalizeOrder(
-                      activeOption.name,
-                      upiModal.txnRef,
-                      upiModal.orderNumber
-                    )
-                  }
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 font-display text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-emerald-500"
+                  disabled={!canSubmitVerification}
+                  onClick={handleSubmitPaymentProof}
+                  className={cn(
+                    "flex w-full items-center justify-center gap-2 rounded-xl py-3.5 font-display text-xs font-extrabold uppercase tracking-wider transition",
+                    canSubmitVerification
+                      ? "bg-emerald-600 text-white hover:bg-emerald-500"
+                      : "cursor-not-allowed border border-obsidian-border bg-obsidian-card text-gray-500"
+                  )}
                 >
-                  <Sparkles className="h-4 w-4" />
-                  I&apos;ve Paid ₹{Number(finalPayable).toFixed(2)} — Confirm Order
+                  <Lock className="h-4 w-4" />
+                  Submit 12-Digit UTR for Verification
                 </button>
               </div>
             </div>
