@@ -1,4 +1,4 @@
-export const UPI_ID = "lakvya.limited04@kotak";
+export const UPI_ID = "9316129161@yescred";
 export const PAYEE_NAME = "BRATT";
 
 export type UpiAppKey = "gpay" | "phonepe" | "paytm" | "mobikwik" | "bhim" | "any";
@@ -12,32 +12,44 @@ export interface UpiAppLinks {
   bhim: string;
 }
 
+/**
+ * Builds a strict NPCI-compatible UPI query string:
+ * - Preserves literal '@' inside `pa` (some UPI apps like BHIM fail to resolve '%40')
+ * - Uses '%20' instead of '+' for spaces
+ * - Strips apostrophes/punctuation from `tn` so UPI app note parsers never choke
+ * - Omits merchant-only `tr` / `mc` params which cause NPCI apps to block personal P2P VPAs
+ */
 export function buildUpiParams({
   amount,
   note,
-  txnRef,
 }: {
   amount?: number | string;
   note?: string;
   txnRef?: string;
 }): string {
-  const params = new URLSearchParams({
-    pa: UPI_ID,
-    pn: PAYEE_NAME,
-    cu: "INR",
-  });
+  const parts: string[] = [
+    `pa=${UPI_ID.trim()}`,
+    `pn=${encodeURIComponent(PAYEE_NAME)}`,
+  ];
 
   if (amount !== undefined && amount !== "" && Number(amount) > 0) {
-    params.append("am", Number(amount).toFixed(2));
-  }
-  if (note) {
-    params.append("tn", note);
-  }
-  if (txnRef) {
-    params.append("tr", txnRef);
+    parts.push(`am=${Number(amount).toFixed(2)}`);
   }
 
-  return params.toString();
+  parts.push("cu=INR");
+
+  if (note) {
+    const cleanNote = note
+      .replace(/[^a-zA-Z0-9 ]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 40);
+    if (cleanNote) {
+      parts.push(`tn=${encodeURIComponent(cleanNote)}`);
+    }
+  }
+
+  return parts.join("&");
 }
 
 export function getAppLinks(queryPart: string, isAndroid = false): UpiAppLinks {
@@ -64,7 +76,7 @@ export function getAppLinks(queryPart: string, isAndroid = false): UpiAppLinks {
 
 export function createDirectUpiPayload({
   amount,
-  note = "BRATT Order Payment",
+  note = "BRATT Order",
   orderId,
   isAndroid = false,
 }: {
@@ -73,8 +85,8 @@ export function createDirectUpiPayload({
   orderId?: string;
   isAndroid?: boolean;
 }) {
-  const txnRef = orderId || `TXN_${Date.now()}`;
-  const queryPart = buildUpiParams({ amount, note, txnRef });
+  const txnRef = orderId || `TXN${Date.now()}`;
+  const queryPart = buildUpiParams({ amount, note });
   const links = getAppLinks(queryPart, isAndroid);
 
   return {

@@ -123,7 +123,7 @@ export default function CheckoutPage() {
 
   const [selectedApp, setSelectedApp] = useState<UpiAppKey>("gpay");
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [paymentNote, setPaymentNote] = useState("BRATT Drop '26 Order");
+  const [paymentNote, setPaymentNote] = useState("BRATT Order");
 
   // Strict 2-Step Verification States (Prevents confirming without paying)
   const [hasLaunchedApp, setHasLaunchedApp] = useState(false);
@@ -226,7 +226,7 @@ export default function CheckoutPage() {
     if (cart.length === 0) return;
 
     const freshOrder = `BRT-${Math.floor(100000 + Math.random() * 900000)}`;
-    const freshTxn = `TXN_${Date.now()}`;
+    const freshTxn = `TXN${Date.now()}`;
 
     setHasLaunchedApp(false);
     setUtrInput("");
@@ -634,7 +634,7 @@ export default function CheckoutPage() {
                   type="text"
                   value={paymentNote}
                   onChange={(e) => setPaymentNote(e.target.value)}
-                  placeholder="BRATT Drop '26 Order"
+                  placeholder="BRATT Order"
                   className="w-full rounded-xl border border-obsidian-border bg-obsidian px-3.5 py-2.5 text-xs text-cream focus:border-crimson focus:outline-none"
                 />
               </div>
