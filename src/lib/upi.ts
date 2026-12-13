@@ -1,4 +1,4 @@
-export const UPI_ID = "9157451515@KOTAK";
+export const UPI_ID = "lakvya.limited04@kotak";
 export const PAYEE_NAME = "BRATT";
 
 export type UpiAppKey = "gpay" | "phonepe" | "paytm" | "mobikwik" | "bhim" | "any";
