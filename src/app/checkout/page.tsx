@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -9,7 +9,6 @@ import {
   ChevronDown,
   ExternalLink,
   Lock,
-  QrCode,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -145,24 +144,6 @@ export default function CheckoutPage() {
 
   const isAndroid =
     typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
-
-  const activeTxnRef = upiModal.txnRef || `TXN_${cart.length}_${finalPayable}`;
-  const upiPayload = useMemo(
-    () =>
-      createDirectUpiPayload({
-        amount: finalPayable,
-        note: paymentNote.trim() || "BRATT Order",
-        orderId: activeTxnRef,
-        isAndroid,
-      }),
-    [finalPayable, paymentNote, activeTxnRef, isAndroid]
-  );
-
-  const qrCodeUrl = useMemo(() => {
-    return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(
-      upiPayload.links.any
-    )}`;
-  }, [upiPayload.links.any]);
 
   const triggerUpiLaunch = (appKey: UpiAppKey, txnRef: string, orderNum: string) => {
     const option =
@@ -701,7 +682,7 @@ export default function CheckoutPage() {
       </form>
 
       {/* =====================================================================
-          UPI PAYMENT MODAL (Zero Raw UPI ID Exposed — App Switcher + QR)
+          UPI PAYMENT MODAL (Zero Raw UPI ID Exposed — Direct App Launcher)
       ====================================================================== */}
       {upiModal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
@@ -776,26 +757,6 @@ export default function CheckoutPage() {
                   <span>Open {activeOption.name} &amp; Pay ₹{Number(finalPayable).toFixed(2)}</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </button>
-              </div>
-
-              {/* Scannable UPI QR Code for Desktop */}
-              <div className="flex flex-col items-center rounded-2xl border border-obsidian-border bg-obsidian p-4 text-center">
-                <div className="mb-2 inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-gold">
-                  <QrCode className="h-3.5 w-3.5" /> Or Scan QR via GPay / PhonePe / Paytm / MobiKwik
-                </div>
-                <div className="overflow-hidden rounded-xl bg-white p-2">
-                  <img
-                    src={qrCodeUrl}
-                    alt="BRATT Secure UPI Payment QR"
-                    className="h-40 w-40 object-contain"
-                  />
-                </div>
-                <p className="mt-2 font-mono text-[11px] text-gray-400">
-                  Amount locked:{" "}
-                  <strong className="text-cream">
-                    ₹{Number(finalPayable).toFixed(2)}
-                  </strong>
-                </p>
               </div>
 
               {/* Optional UTR + Confirm Order */}
