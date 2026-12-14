@@ -4,64 +4,55 @@
 
 @layer base {
   :root {
-    color-scheme: dark;
-    --font-syne: "Syne", "Arial Black", sans-serif;
-    --font-jakarta: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color-scheme: light;
+    --font-alegreya: "Alegreya", Georgia, "Times New Roman", serif;
+    --font-josefin: "Josefin Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 
   html {
     scroll-behavior: smooth;
-    background-color: #08080A;
-    color: #F5F3EE;
+    background-color: #FFFFFF;
+    color: #121212;
   }
 
   body {
-    background-color: #08080A;
-    color: #F5F3EE;
+    background-color: #FFFFFF;
+    color: #121212;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   ::selection {
-    background-color: #E11D48;
-    color: #F5F3EE;
+    background-color: #121212;
+    color: #FFFFFF;
   }
 }
 
-/* Custom sleek dark scrollbar */
+/* Minimal editorial light scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #08080A;
+  background: #F6F2EC;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #22242E;
+  background: #D5D0C8;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #E11D48;
+  background: #121212;
 }
 
-/* Hide scrollbar utility for horizontal pill strips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
-}
-
-/* Subtle architectural grid texture */
-.bg-bratt-grid {
-  background-size: 48px 48px;
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
 }

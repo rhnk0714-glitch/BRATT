@@ -44,6 +44,7 @@ interface StoreContextType {
   dismissToast: () => void;
 
   addToCart: (product: Product, size: ProductSize, quantity?: number, openDrawer?: boolean) => void;
+  addBundleToCart: (items: { product: Product; size: ProductSize }[]) => void;
   removeFromCart: (productId: string, size: ProductSize) => void;
   updateQuantity: (productId: string, size: ProductSize, quantity: number) => void;
   clearCart: () => void;
@@ -64,6 +65,8 @@ interface StoreContextType {
   mrpTotal: number;
   regularSubtotal: number;
   effectiveItemsSubtotal: number;
+  bundleDiscount: number;
+  bundleLabel: string | null;
   clubPlanFee: number;
   clubMemberSavings: number;
   saleDiscountSavings: number;
@@ -103,7 +106,7 @@ function resolvePincode(code: string): DeliveryEstimate | null {
       city: match.city,
       eta: match.eta,
       express: match.express,
-      codAvailable: true,
+      codAvailable: false,
     };
   }
   return {
@@ -111,7 +114,7 @@ function resolvePincode(code: string): DeliveryEstimate | null {
     city: "Pan-India Express Zone",
     eta: "3–4 Business Days",
     express: false,
-    codAvailable: true,
+    codAvailable: false,
   };
 }
 
@@ -187,7 +190,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, [cart, wishlist, selectedClubPlanId, activeCouponCode, pincode, hydrated]);
 
-  // Global Cmd+K / Ctrl+K shortcut for instant search
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -205,7 +207,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setToast({ id, title, subtitle, accent });
       setTimeout(() => {
         setToast((current) => (current?.id === id ? null : current));
-      }, 3400);
+      }, 3200);
     },
     []
   );
@@ -240,11 +242,36 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setIsCartOpen(true);
       } else {
         showToast(
-          `Added ${product.title}`,
-          `Size ${size} • Ready in your BRATT Bag`,
-          "crimson"
+          `Added to Cart`,
+          `${product.title} (${size})`,
+          "emerald"
         );
       }
+    },
+    [showToast]
+  );
+
+  const addBundleToCart = useCallback(
+    (items: { product: Product; size: ProductSize }[]) => {
+      setCart((prev) => {
+        const next = [...prev];
+        for (const entry of items) {
+          const idx = next.findIndex(
+            (c) => c.product.id === entry.product.id && c.size === entry.size
+          );
+          if (idx > -1) {
+            next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
+          } else {
+            next.push({ product: entry.product, size: entry.size, quantity: 1 });
+          }
+        }
+        return next;
+      });
+      showToast(
+        items.length >= 5 ? "Buy 3 Get 2 FREE Applied!" : "Buy 2 Get 1 FREE Applied!",
+        `${items.length} curated pieces added to your cart`,
+        "emerald"
+      );
     },
     [showToast]
   );
@@ -282,10 +309,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setWishlist((prev) => {
         const exists = prev.includes(product.id);
         if (exists) {
-          showToast("Removed from Vault", product.title, "crimson");
+          showToast("Removed from Wishlist", product.title, "crimson");
           return prev.filter((id) => id !== product.id);
         }
-        showToast("Saved to BRATT Vault", `${product.title} bookmarked`, "gold");
+        showToast("Saved to Wishlist", product.title, "gold");
         return [...prev, product.id];
       });
     },
@@ -301,13 +328,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     (planId = "club-12m") => {
       setSelectedClubPlanId((prev) => {
         if (prev === planId) {
-          showToast("BRATT Club Pass Removed", "Reverted to standard drop pricing", "crimson");
+          showToast("BRATT Club Pass Removed", "Standard pricing restored", "crimson");
           return null;
         }
         const plan = CLUB_PLANS.find((p) => p.id === planId) ?? CLUB_PLANS[0];
         showToast(
-          `${plan?.name ?? "BRATT CLUB"} Activated!`,
-          "Instant VIP Member Pricing & Free Express Shipping unlocked",
+          `${plan?.name ?? "BRATT CLUB"} Activated`,
+          "Member pricing unlocked across all drops",
           "gold"
         );
         return plan?.id ?? planId;
@@ -320,7 +347,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setSelectedClubPlanId(null);
   }, []);
 
-  // Financials calculation
+  const cartCount = useMemo(
+    () => cart.reduce((sum, item) => sum + item.quantity, 0),
+    [cart]
+  );
+
   const mrpTotal = useMemo(
     () => cart.reduce((sum, item) => sum + item.product.mrp * item.quantity, 0),
     [cart]
@@ -341,24 +372,48 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const saleDiscountSavings = Math.max(0, mrpTotal - regularSubtotal);
   const clubPlanFee = selectedClubPlan ? selectedClubPlan.price : 0;
 
+  // Bustino Mix & Match Automatic Bundle Discount (Buy 2 Get 1 Free / Buy 3 Get 2 Free)
+  const { bundleDiscount, bundleLabel } = useMemo(() => {
+    if (cartCount < 3) return { bundleDiscount: 0, bundleLabel: null };
+    const flatUnits: number[] = [];
+    cart.forEach((item) => {
+      const unit = isClubMember ? item.product.memberPrice : item.product.price;
+      for (let i = 0; i < item.quantity; i++) flatUnits.push(unit);
+    });
+    flatUnits.sort((a, b) => a - b);
+
+    if (cartCount >= 5) {
+      return {
+        bundleDiscount: (flatUnits[0] ?? 0) + (flatUnits[1] ?? 0),
+        bundleLabel: "Buy 3 Get 2 FREE",
+      };
+    }
+    return {
+      bundleDiscount: flatUnits[0] ?? 0,
+      bundleLabel: "Buy 2 Get 1 FREE",
+    };
+  }, [cart, cartCount, isClubMember]);
+
+  const afterBundleSubtotal = Math.max(0, effectiveItemsSubtotal - bundleDiscount);
+
   const activeCoupon = useMemo(() => {
     if (!activeCouponCode) return null;
     const found = COUPONS.find(
       (c) => c.code.toUpperCase() === activeCouponCode.toUpperCase()
     );
     if (!found) return null;
-    if (effectiveItemsSubtotal < found.minOrderValue) return null;
+    if (afterBundleSubtotal < found.minOrderValue) return null;
     return found;
-  }, [activeCouponCode, effectiveItemsSubtotal]);
+  }, [activeCouponCode, afterBundleSubtotal]);
 
   const couponDiscount = useMemo(() => {
     if (!activeCoupon) return 0;
     if (activeCoupon.discountType === "flat") {
-      return Math.min(activeCoupon.discountValue, effectiveItemsSubtotal);
+      return Math.min(activeCoupon.discountValue, afterBundleSubtotal);
     }
-    const raw = Math.round((effectiveItemsSubtotal * activeCoupon.discountValue) / 100);
+    const raw = Math.round((afterBundleSubtotal * activeCoupon.discountValue) / 100);
     return activeCoupon.maxDiscount ? Math.min(raw, activeCoupon.maxDiscount) : raw;
-  }, [activeCoupon, effectiveItemsSubtotal]);
+  }, [activeCoupon, afterBundleSubtotal]);
 
   const applyCoupon = useCallback(
     (code: string): { success: boolean; message: string } => {
@@ -368,18 +423,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!found) {
         return { success: false, message: `Invalid code "${normalized}"` };
       }
-      if (effectiveItemsSubtotal < found.minOrderValue) {
-        const diff = found.minOrderValue - effectiveItemsSubtotal;
+      if (afterBundleSubtotal < found.minOrderValue) {
+        const diff = found.minOrderValue - afterBundleSubtotal;
         return {
           success: false,
           message: `Add ₹${diff.toLocaleString("en-IN")} more to unlock ${found.code}`,
         };
       }
       setActiveCouponCode(found.code);
-      showToast(`Code ${found.code} Applied!`, found.description, "emerald");
+      showToast(`Code ${found.code} Applied`, found.description, "emerald");
       return { success: true, message: `${found.code} applied!` };
     },
-    [effectiveItemsSubtotal, showToast]
+    [afterBundleSubtotal, showToast]
   );
 
   const removeCoupon = useCallback(() => {
@@ -404,11 +459,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [showToast]
   );
 
-  const cartCount = useMemo(
-    () => cart.reduce((sum, item) => sum + item.quantity, 0),
-    [cart]
-  );
-
   const shippingFee = useMemo(() => {
     if (cart.length === 0) return 0;
     if (isClubMember) return 0;
@@ -418,10 +468,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const grandTotal = Math.max(
     0,
-    effectiveItemsSubtotal - couponDiscount + clubPlanFee + shippingFee
+    afterBundleSubtotal - couponDiscount + clubPlanFee + shippingFee
   );
 
-  const totalSavings = saleDiscountSavings + clubMemberSavings + couponDiscount;
+  const totalSavings =
+    saleDiscountSavings + clubMemberSavings + bundleDiscount + couponDiscount;
 
   const amountToFreeShipping = isClubMember
     ? 0
@@ -453,6 +504,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         showToast,
         dismissToast,
         addToCart,
+        addBundleToCart,
         removeFromCart,
         updateQuantity,
         clearCart,
@@ -467,6 +519,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         mrpTotal,
         regularSubtotal,
         effectiveItemsSubtotal,
+        bundleDiscount,
+        bundleLabel,
         clubPlanFee,
         clubMemberSavings,
         saleDiscountSavings,

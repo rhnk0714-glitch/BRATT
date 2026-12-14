@@ -12,47 +12,49 @@ export default function WishlistPage() {
   const savedProducts = PRODUCTS.filter((p) => wishlist.includes(p.id));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-obsidian-border pb-6">
-        <div>
-          <span className="font-mono text-xs font-bold uppercase tracking-widest text-gold">
-            PERSONAL ARCHIVE
-          </span>
-          <h1 className="mt-1 font-display text-3xl font-extrabold uppercase text-cream sm:text-4xl">
-            YOUR SAVED BRATT VAULT ({savedProducts.length})
-          </h1>
-        </div>
-        <Link
-          href="/shop"
-          className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-crimson-bright hover:underline"
-        >
-          Explore All Drops <ArrowRight className="h-4 w-4" />
-        </Link>
-      </div>
-
-      {savedProducts.length === 0 ? (
-        <div className="rounded-3xl border border-obsidian-border bg-obsidian-card p-16 text-center">
-          <Heart className="mx-auto h-12 w-12 text-crimson" />
-          <h2 className="mt-4 font-display text-2xl font-extrabold uppercase text-cream">
-            No Drops Saved In Your Vault Yet
-          </h2>
-          <p className="mt-2 text-xs text-gray-400">
-            Tap the heart icon on any 480 GSM hoodie, oversized tee, or sneaker to lock it here.
-          </p>
+    <div className="bg-white text-[#121212]">
+      <div className="mx-auto max-w-[1300px] px-5 py-12 sm:px-8">
+        <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#E5E5E5] pb-6">
+          <div>
+            <p className="font-sans text-[11px] font-bold uppercase tracking-[0.22em] text-[#666666]">
+              SAVED ARCHIVE
+            </p>
+            <h1 className="mt-1 font-serif text-[34px] font-normal text-[#121212]">
+              Your Wishlist ({savedProducts.length})
+            </h1>
+          </div>
           <Link
             href="/shop"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-crimson px-7 py-4 font-display text-xs font-extrabold uppercase tracking-wider text-cream"
+            className="inline-flex items-center gap-1.5 font-sans text-sm text-[#121212] underline underline-offset-4 hover:text-[#666666]"
           >
-            Discover Drop &apos;26 <ArrowRight className="h-4 w-4" />
+            Explore All Drops <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {savedProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      )}
+
+        {savedProducts.length === 0 ? (
+          <div className="py-20 text-center">
+            <Heart className="mx-auto h-11 w-11 stroke-[1.3] text-[#777777]" />
+            <h2 className="mt-4 font-serif text-2xl font-normal text-[#121212]">
+              No saved items yet
+            </h2>
+            <p className="mt-2 font-sans text-sm text-[#666666]">
+              Tap the heart icon on any BRATT jacket, hoodie, or tee to save it here.
+            </p>
+            <Link
+              href="/shop"
+              className="mt-6 inline-block rounded-[8px] bg-[#121212] px-7 py-3.5 font-sans text-xs font-semibold uppercase tracking-wider text-white"
+            >
+              Browse House of BRATT
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-[22px] lg:grid-cols-4">
+            {savedProducts.map((product) => (
+              <ProductCard key={product.id} product={product} variant="homepage" />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

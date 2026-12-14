@@ -2,21 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Crown, ShoppingBag, Star, X } from "lucide-react";
+import { ArrowUpRight, Star, X } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
-import { assetPath, cn, formatINR } from "@/lib/utils";
+import { assetPath, cn } from "@/lib/utils";
 import { ProductSize } from "@/types/store";
 
 export function QuickViewModal() {
-  const {
-    quickViewProduct,
-    setQuickViewProduct,
-    addToCart,
-    isClubMember,
-  } = useStore();
-
+  const { quickViewProduct, setQuickViewProduct, addToCart } = useStore();
   const [selectedSize, setSelectedSize] = useState<ProductSize>("L");
-  const [activeImg, setActiveImg] = useState(0);
 
   useEffect(() => {
     if (quickViewProduct) {
@@ -25,112 +18,67 @@ export function QuickViewModal() {
           (s) => !quickViewProduct.soldOutSizes?.includes(s)
         ) ?? quickViewProduct.sizes[0];
       setSelectedSize(firstAvailable);
-      setActiveImg(0);
     }
   }, [quickViewProduct]);
 
   if (!quickViewProduct) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]">
       <div
         className="fixed inset-0"
         onClick={() => setQuickViewProduct(null)}
         aria-hidden="true"
       />
-      <div className="relative z-10 grid w-full max-w-3xl grid-cols-1 overflow-hidden rounded-2xl border border-obsidian-border bg-obsidian-card shadow-2xl md:grid-cols-2">
+      <div className="relative z-10 grid w-full max-w-3xl grid-cols-1 overflow-hidden rounded-[12px] bg-white text-[#121212] shadow-2xl md:grid-cols-2">
         <button
           type="button"
           onClick={() => setQuickViewProduct(null)}
-          className="absolute right-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-obsidian/80 text-cream hover:text-crimson-bright"
+          className="absolute right-3 top-3 z-20 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#121212] shadow"
         >
           <X className="h-4 w-4" />
         </button>
 
-        {/* Left Image */}
-        <div className="relative aspect-[3/4] bg-obsidian-surface md:aspect-auto">
+        <div className="aspect-[4/5] bg-[#F7F6F4] md:aspect-auto">
           <img
-            src={assetPath(quickViewProduct.images[activeImg] ?? quickViewProduct.images[0])}
+            src={assetPath(quickViewProduct.images[0])}
             alt={quickViewProduct.title}
             className="h-full w-full object-cover object-top"
           />
-          {quickViewProduct.images.length > 1 && (
-            <div className="absolute bottom-3 left-3 flex gap-2">
-              {quickViewProduct.images.map((img, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setActiveImg(idx)}
-                  className={cn(
-                    "h-12 w-10 overflow-hidden rounded-lg border-2 transition",
-                    activeImg === idx ? "border-crimson" : "border-white/20 opacity-70"
-                  )}
-                >
-                  <img src={assetPath(img)} alt="" className="h-full w-full object-cover object-top" />
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
-        {/* Right Details */}
         <div className="flex flex-col justify-between p-6">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-crimson px-2.5 py-0.5 font-mono text-[11px] font-bold text-cream">
-                -{quickViewProduct.discountPercent}% OFF
-              </span>
-              <span className="rounded-md border border-obsidian-border bg-obsidian px-2 py-0.5 font-mono text-[10px] font-bold text-gold">
-                {quickViewProduct.fitTag}
-              </span>
-              <span className="inline-flex items-center gap-1 font-mono text-xs text-gray-300">
-                <Star className="h-3.5 w-3.5 fill-gold text-gold" />
-                {quickViewProduct.rating} ({quickViewProduct.reviewCount})
-              </span>
-            </div>
-
-            <h3 className="mt-2.5 font-display text-xl font-extrabold text-cream">
+            <p className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-[#666666]">
+              HOUSE OF BRATT
+            </p>
+            <h3 className="mt-1.5 font-serif text-2xl font-normal text-[#121212]">
               {quickViewProduct.title}
             </h3>
-            <p className="mt-0.5 text-xs text-gray-400">{quickViewProduct.subtitle}</p>
 
-            <div className="mt-4 rounded-xl border border-obsidian-border bg-obsidian p-3">
-              <div className="flex items-baseline gap-2.5 font-mono">
-                <span className="text-2xl font-extrabold text-cream">
-                  {formatINR(
-                    isClubMember
-                      ? quickViewProduct.memberPrice
-                      : quickViewProduct.price
-                  )}
-                </span>
-                <span className="text-sm text-gray-500 line-through">
-                  {formatINR(quickViewProduct.mrp)}
-                </span>
-                <span className="text-xs font-bold text-emerald-400">
-                  SAVE{" "}
-                  {formatINR(
-                    quickViewProduct.mrp -
-                      (isClubMember
-                        ? quickViewProduct.memberPrice
-                        : quickViewProduct.price)
-                  )}
-                </span>
-              </div>
-              <p className="mt-1 flex items-center gap-1 font-mono text-[11px] text-gold">
-                <Crown className="h-3 w-3" />
-                BRATT Club VIP Price: {formatINR(quickViewProduct.memberPrice)} • Inclusive of all taxes
-              </p>
+            <div className="mt-2 flex items-center gap-2 text-xs text-[#666666]">
+              <Star className="h-3.5 w-3.5 fill-[#805800] text-[#805800]" />
+              <span className="font-semibold text-[#121212]">
+                {quickViewProduct.rating.toFixed(1)}
+              </span>
+              <span>({quickViewProduct.reviewCount} reviews)</span>
             </div>
 
-            {/* Garment Imperative Quote */}
-            <blockquote className="mt-3 border-l-2 border-crimson pl-3 text-xs italic text-gray-300">
-              &ldquo;{quickViewProduct.garmentQuote}&rdquo;
-            </blockquote>
+            <div className="mt-3 flex items-baseline gap-2.5">
+              <span className="font-sans text-xl font-bold text-[#121212]">
+                Rs. {quickViewProduct.price.toFixed(2)} INR
+              </span>
+              <span className="text-sm text-[#777777] line-through">
+                Rs. {quickViewProduct.mrp.toFixed(2)}
+              </span>
+              <span className="rounded-[4px] bg-[#242833] px-2 py-0.5 text-[10px] font-semibold text-white">
+                Sale
+              </span>
+            </div>
 
-            {/* Size Selector */}
-            <div className="mt-4">
-              <span className="block text-xs font-bold uppercase tracking-wider text-gray-300">
-                Select Size
+            <div className="mt-5">
+              <span className="block text-xs font-semibold text-[#121212]">
+                Size: {selectedSize}
               </span>
               <div className="mt-2 flex flex-wrap gap-2">
                 {quickViewProduct.sizes.map((sz) => {
@@ -143,12 +91,12 @@ export function QuickViewModal() {
                       disabled={soldOut}
                       onClick={() => setSelectedSize(sz)}
                       className={cn(
-                        "min-w-[2.75rem] rounded-xl border px-3 py-2 font-mono text-xs font-bold transition",
+                        "min-w-[2.75rem] rounded-[8px] border px-3 py-2 text-xs font-semibold transition",
                         soldOut
-                          ? "cursor-not-allowed border-obsidian-border bg-obsidian/40 text-gray-600 line-through"
+                          ? "cursor-not-allowed border-[#E5E5E5] bg-[#F7F6F4] text-[#999999] line-through"
                           : active
-                          ? "border-cream bg-cream text-obsidian"
-                          : "border-obsidian-border bg-obsidian text-cream hover:border-obsidian-hover"
+                          ? "border-[#121212] bg-[#121212] text-white"
+                          : "border-[#121212]/30 bg-white text-[#121212] hover:border-[#121212]"
                       )}
                     >
                       {sz}
@@ -166,23 +114,16 @@ export function QuickViewModal() {
                 addToCart(quickViewProduct, selectedSize, 1, true);
                 setQuickViewProduct(null);
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-crimson py-3.5 text-xs font-extrabold uppercase tracking-wider text-cream shadow-lg shadow-crimson/25 transition hover:bg-crimson-bright"
+              className="w-full rounded-[8px] bg-[#121212] py-3.5 text-sm font-semibold text-white transition hover:bg-[#333333]"
             >
-              <ShoppingBag className="h-4 w-4" />
-              Add To Bag —{" "}
-              {formatINR(
-                isClubMember
-                  ? quickViewProduct.memberPrice
-                  : quickViewProduct.price
-              )}
+              Add to cart
             </button>
-
             <Link
               href={`/product/${quickViewProduct.slug}`}
               onClick={() => setQuickViewProduct(null)}
-              className="flex w-full items-center justify-center gap-1 rounded-xl border border-obsidian-border bg-obsidian py-2.5 text-xs font-bold uppercase tracking-wider text-gray-300 transition hover:border-obsidian-hover hover:text-cream"
+              className="flex w-full items-center justify-center gap-1 rounded-[8px] border border-[#121212] py-2.5 text-xs font-semibold text-[#121212] hover:bg-[#F7F6F4]"
             >
-              View Full Specs & Reviews <ArrowUpRight className="h-3.5 w-3.5" />
+              View full details <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>

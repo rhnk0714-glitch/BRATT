@@ -30,67 +30,68 @@ export function SizeGuideModal({
     unit === "in" ? `${val}"` : `${Math.round(parseFloat(val) * 2.54)} cm`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]">
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
-      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-obsidian-border bg-obsidian-card p-6 shadow-2xl">
+      <div className="relative z-10 w-full max-w-lg rounded-[12px] border border-[#E5E5E5] bg-white p-6 text-[#121212] shadow-2xl">
         <div className="flex items-start justify-between">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-gold">
-              <Ruler className="h-3 w-3" /> BRATT ARCHIVE FIT GUIDE
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F6F2EC] px-3 py-1 font-sans text-[10px] font-bold uppercase tracking-wider text-[#121212]">
+              <Ruler className="h-3 w-3" /> BRATT Fit Guide
             </span>
-            <h3 className="mt-2 font-display text-xl font-extrabold uppercase text-cream">
-              {isSneaker ? "Sneaker Lab Sizing" : "Oversized Boxy Silhouette Chart"}
+            <h3 className="mt-2 font-serif text-2xl font-normal text-[#121212]">
+              {isSneaker ? "Sneaker Sizing Chart" : "Size & Silhouette Chart"}
             </h3>
-            <p className="mt-0.5 text-xs text-gray-400">
-              Engineered for a relaxed, boxy street drape. Take your true size for signature oversized fit.
+            <p className="mt-0.5 font-sans text-xs text-[#666666]">
+              Tailored for a structured, contemporary oversized drape. Take your usual size.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-obsidian-border text-gray-400 hover:text-cream"
+            aria-label="Close Size Guide"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#666666] hover:bg-[#F3F3F3] hover:text-[#121212]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {!isSneaker && (
-          <div className="mt-4 inline-flex rounded-xl border border-obsidian-border bg-obsidian p-1">
+          <div className="mt-4 inline-flex rounded-[8px] border border-[#E5E5E5] bg-[#F7F6F4] p-1">
             <button
               type="button"
               onClick={() => setUnit("in")}
               className={cn(
-                "rounded-lg px-3 py-1 font-mono text-xs font-bold uppercase transition",
-                unit === "in" ? "bg-cream text-obsidian" : "text-gray-400"
+                "rounded-[6px] px-3.5 py-1 font-sans text-xs font-semibold transition",
+                unit === "in" ? "bg-[#121212] text-white" : "text-[#666666]"
               )}
             >
-              Size in Inches
+              Inches
             </button>
             <button
               type="button"
               onClick={() => setUnit("cm")}
               className={cn(
-                "rounded-lg px-3 py-1 font-mono text-xs font-bold uppercase transition",
-                unit === "cm" ? "bg-cream text-obsidian" : "text-gray-400"
+                "rounded-[6px] px-3.5 py-1 font-sans text-xs font-semibold transition",
+                unit === "cm" ? "bg-[#121212] text-white" : "text-[#666666]"
               )}
             >
-              Size in CM
+              CM
             </button>
           </div>
         )}
 
-        <div className="mt-4 overflow-hidden rounded-xl border border-obsidian-border">
+        <div className="mt-4 overflow-hidden rounded-[8px] border border-[#E5E5E5]">
           {isSneaker ? (
-            <table className="w-full text-left font-mono text-xs">
-              <thead className="bg-obsidian text-gray-400">
+            <table className="w-full text-left font-sans text-xs">
+              <thead className="bg-[#F6F2EC] text-[#666666]">
                 <tr>
-                  <th className="px-4 py-2.5">UK / INDIA</th>
-                  <th className="px-4 py-2.5">EU</th>
-                  <th className="px-4 py-2.5">US</th>
-                  <th className="px-4 py-2.5">FOOT LENGTH</th>
+                  <th className="px-4 py-2.5 font-semibold">UK / INDIA</th>
+                  <th className="px-4 py-2.5 font-semibold">EU</th>
+                  <th className="px-4 py-2.5 font-semibold">US</th>
+                  <th className="px-4 py-2.5 font-semibold">FOOT LENGTH</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-obsidian-border text-cream">
+              <tbody className="divide-y divide-[#E5E5E5] text-[#121212]">
                 {[
                   ["UK7", "41", "8", "25.8 cm"],
                   ["UK8", "42", "9", "26.6 cm"],
@@ -98,8 +99,8 @@ export function SizeGuideModal({
                   ["UK10", "44", "11", "28.3 cm"],
                   ["UK11", "45", "12", "29.1 cm"],
                 ].map(([uk, eu, us, cm]) => (
-                  <tr key={uk} className="hover:bg-obsidian/50">
-                    <td className="px-4 py-2.5 font-bold text-gold">{uk}</td>
+                  <tr key={uk} className="hover:bg-[#F7F6F4]">
+                    <td className="px-4 py-2.5 font-bold">{uk}</td>
                     <td className="px-4 py-2.5">{eu}</td>
                     <td className="px-4 py-2.5">{us}</td>
                     <td className="px-4 py-2.5">{cm}</td>
@@ -108,20 +109,20 @@ export function SizeGuideModal({
               </tbody>
             </table>
           ) : (
-            <table className="w-full text-left font-mono text-xs">
-              <thead className="bg-obsidian text-gray-400">
+            <table className="w-full text-left font-sans text-xs">
+              <thead className="bg-[#F6F2EC] text-[#666666]">
                 <tr>
-                  <th className="px-3.5 py-2.5">SIZE</th>
-                  <th className="px-3.5 py-2.5">CHEST</th>
-                  <th className="px-3.5 py-2.5">LENGTH</th>
-                  <th className="px-3.5 py-2.5">SHOULDER</th>
-                  <th className="px-3.5 py-2.5">SLEEVE</th>
+                  <th className="px-3.5 py-2.5 font-semibold">SIZE</th>
+                  <th className="px-3.5 py-2.5 font-semibold">CHEST</th>
+                  <th className="px-3.5 py-2.5 font-semibold">LENGTH</th>
+                  <th className="px-3.5 py-2.5 font-semibold">SHOULDER</th>
+                  <th className="px-3.5 py-2.5 font-semibold">SLEEVE</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-obsidian-border text-cream">
+              <tbody className="divide-y divide-[#E5E5E5] text-[#121212]">
                 {APPAREL_INCHES.map((row) => (
-                  <tr key={row.size} className="hover:bg-obsidian/50">
-                    <td className="px-3.5 py-2.5 font-bold text-gold">{row.size}</td>
+                  <tr key={row.size} className="hover:bg-[#F7F6F4]">
+                    <td className="px-3.5 py-2.5 font-bold">{row.size}</td>
                     <td className="px-3.5 py-2.5">{convert(row.chest)}</td>
                     <td className="px-3.5 py-2.5">{convert(row.length)}</td>
                     <td className="px-3.5 py-2.5">{convert(row.shoulder)}</td>

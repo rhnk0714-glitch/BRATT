@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2, Crown, Sparkles, X } from "lucide-react";
+import { CheckCircle2, Sparkles, X } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { cn } from "@/lib/utils";
 
@@ -13,44 +13,45 @@ export function ToastNotification() {
     <div className="fixed bottom-5 left-5 z-[70] max-w-sm">
       <div
         className={cn(
-          "flex items-start gap-3 rounded-2xl border bg-obsidian-card/95 p-4 shadow-2xl backdrop-blur-xl",
+          "flex items-start gap-3 rounded-[10px] border bg-white p-4 shadow-xl",
           toast.accent === "gold"
-            ? "border-gold/50 shadow-gold/15"
+            ? "border-[#D5D0C8]"
             : toast.accent === "emerald"
-            ? "border-emerald-500/50 shadow-emerald-500/15"
-            : "border-crimson/50 shadow-crimson/20"
+            ? "border-emerald-200"
+            : "border-[#E8E5E2]"
         )}
       >
         <div
           className={cn(
-            "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
+            "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
             toast.accent === "gold"
-              ? "bg-gold/20 text-gold"
+              ? "bg-[#F6F2EC] text-[#805800]"
               : toast.accent === "emerald"
-              ? "bg-emerald-500/20 text-emerald-400"
-              : "bg-crimson/20 text-crimson-bright"
+              ? "bg-emerald-50 text-emerald-700"
+              : "bg-[#121212] text-white"
           )}
         >
-          {toast.accent === "gold" ? (
-            <Crown className="h-4 w-4" />
-          ) : toast.accent === "emerald" ? (
+          {toast.accent === "emerald" ? (
             <CheckCircle2 className="h-4 w-4" />
           ) : (
-            <Sparkles className="h-4 w-4" />
+            <Sparkles className="h-3.5 w-3.5" />
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-extrabold uppercase tracking-wide text-cream">
+          <p className="font-sans text-[13px] font-bold text-[#121212]">
             {toast.title}
           </p>
           {toast.subtitle && (
-            <p className="mt-0.5 text-xs text-gray-300">{toast.subtitle}</p>
+            <p className="mt-0.5 font-sans text-xs text-[#666666]">
+              {toast.subtitle}
+            </p>
           )}
         </div>
         <button
           type="button"
           onClick={dismissToast}
-          className="text-gray-400 hover:text-cream"
+          aria-label="Dismiss notification"
+          className="text-[#777777] hover:text-[#121212]"
         >
           <X className="h-4 w-4" />
         </button>

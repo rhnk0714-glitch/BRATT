@@ -9,32 +9,71 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Bustino-inspired Editorial Light Luxury Palette
+        canvas: {
+          DEFAULT: "#FFFFFF",
+          cream: "#F6F2EC",
+          card: "#F7F6F4",
+          subtle: "#F5F4F2",
+          drawer: "#F3F3F3",
+        },
+        ink: {
+          DEFAULT: "#121212",
+          dark: "#181818",
+          button: "#222222",
+          muted: "#666666",
+          subtle: "#777777",
+        },
+        navy: {
+          DEFAULT: "#242833",
+          light: "#334FB4",
+        },
+        line: {
+          DEFAULT: "#E8E5E2",
+          light: "#E5E5E5",
+          cream: "#D5D0C8",
+        },
+        sale: {
+          DEFAULT: "#C62828",
+          dark: "#B42318",
+        },
+        star: {
+          DEFAULT: "#805800",
+          warm: "#B45309",
+        },
+        // Keep legacy semantic aliases mapped cleanly so any shared utility remains crisp
         obsidian: {
-          DEFAULT: "#08080A",
-          card: "#111217",
-          surface: "#161820",
-          border: "#22242E",
-          hover: "#3A3D4D",
-          deep: "#050507",
+          DEFAULT: "#FFFFFF",
+          card: "#FFFFFF",
+          surface: "#F7F6F4",
+          border: "#E8E5E2",
+          hover: "#121212",
+          deep: "#F6F2EC",
         },
         cream: {
-          DEFAULT: "#F5F3EE",
-          muted: "#D6D3CD",
+          DEFAULT: "#121212",
+          muted: "#666666",
         },
         crimson: {
-          DEFAULT: "#E11D48",
-          bright: "#F43F5E",
-          deep: "#881337",
+          DEFAULT: "#C62828",
+          bright: "#B42318",
+          deep: "#991B1B",
         },
         gold: {
-          DEFAULT: "#D4A373",
-          light: "#E6BE94",
+          DEFAULT: "#805800",
+          light: "#B45309",
         },
       },
       fontFamily: {
-        display: ["var(--font-syne)", "sans-serif"],
-        sans: ["var(--font-jakarta)", "sans-serif"],
-        mono: ["var(--font-mono)", "monospace"],
+        display: ["var(--font-alegreya)", "Georgia", "serif"],
+        serif: ["var(--font-alegreya)", "Georgia", "serif"],
+        sans: ["var(--font-josefin)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
+      },
+      boxShadow: {
+        "editorial-card": "0 3px 14px rgba(20, 20, 20, 0.06)",
+        "editorial-hover": "0 9px 24px rgba(20, 20, 20, 0.11)",
+        "editorial-btn": "0 4px 15px rgba(18, 18, 18, 0.06)",
       },
       keyframes: {
         marquee: {
@@ -45,16 +84,10 @@ const config: Config = {
           "0%": { transform: "translateX(-50%)" },
           "100%": { transform: "translateX(0%)" },
         },
-        "pulse-glow": {
-          "0%, 100%": { opacity: "0.55" },
-          "50%": { opacity: "0.9" },
-        },
       },
       animation: {
-        marquee: "marquee 28s linear infinite",
-        "marquee-fast": "marquee 18s linear infinite",
-        "marquee-reverse": "marquee-reverse 30s linear infinite",
-        "pulse-glow": "pulse-glow 4s ease-in-out infinite",
+        marquee: "marquee 32s linear infinite",
+        "marquee-reverse": "marquee-reverse 34s linear infinite",
       },
     },
   },

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { StoreProvider } from "@/context/StoreContext";
-import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CartDrawer } from "@/components/CartDrawer";
@@ -11,9 +10,9 @@ import { QuickViewModal } from "@/components/QuickViewModal";
 import { ToastNotification } from "@/components/ToastNotification";
 
 export const metadata: Metadata = {
-  title: "BRATT | Heavyweight Indian Rebel Streetwear — Built Heavy. Worn Loud.",
+  title: "BRATT — Own Your Street. | House of Heavyweight Streetwear",
   description:
-    "Discover BRATT Drop '26: 480 GSM heavyweight armor hoodies, 260 GSM Supima oversized tees, tactical cargos, and Sneaker Lab releases. Free Pan-India Express Shipping.",
+    "Discover House of BRATT: curated winter jackets, 480 GSM hoodies, oversized tees, tactical cargos, and sneaker silhouettes with Mix & Match Bundle Offers.",
 };
 
 export default function RootLayout({
@@ -31,14 +30,13 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@500;700&family=Josefin+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-obsidian font-sans text-cream antialiased">
+      <body className="min-h-screen bg-white font-sans text-[#121212] antialiased">
         <StoreProvider>
           <div className="flex min-h-screen flex-col">
-            <AnnouncementBar />
             <Navbar />
             <main className="flex-1">{children}</main>
             <Footer />

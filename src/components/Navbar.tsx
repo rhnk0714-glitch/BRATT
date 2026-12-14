@@ -3,217 +3,133 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Crown,
-  Heart,
-  MapPin,
-  Menu,
-  Search,
-  ShoppingBag,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { Heart, Menu, Search, ShoppingBag, X } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { SITE_CONFIG } from "@/data/siteConfig";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
-  { href: "/shop", label: "SHOP ALL" },
-  { href: "/shop?gender=men", label: "MEN" },
-  { href: "/shop?gender=women", label: "WOMEN" },
-  { href: "/shop?category=sneakers", label: "SNEAKERS" },
-  { href: "/shop?discount=45", label: "45% OFF DROP", highlight: true },
-  { href: "/club", label: "BRATT CLUB", club: true },
-  { href: "/about", label: "MANIFESTO" },
+  { href: "/", label: "Home" },
+  { href: "/shop", label: "All Drops" },
+  { href: "/shop?category=jackets", label: "House of Jackets" },
+  { href: "/shop?category=hoodies", label: "Winter Hoodies" },
+  { href: "/about", label: "Manifesto" },
+  { href: "/#contact", label: "Contact" },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
-  const {
-    cartCount,
-    wishlist,
-    isClubMember,
-    deliveryEstimate,
-    setIsCartOpen,
-    setIsSearchOpen,
-    setIsPincodeOpen,
-  } = useStore();
+  const { cartCount, wishlist, setIsCartOpen, setIsSearchOpen } = useStore();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-obsidian-border bg-obsidian/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-4 sm:h-20 sm:px-6 xl:gap-3">
-        {/* Left: Mobile trigger + Wordmark */}
-        <div className="flex shrink-0 items-center gap-2.5">
+    <header className="sticky top-0 z-40 w-full border-b border-[#E5E5E5] bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex h-[76px] max-w-[1400px] items-center justify-between gap-4 px-5 sm:h-[88px] sm:px-8 lg:px-12">
+        {/* Mobile Hamburger */}
+        <div className="flex items-center lg:hidden">
           <button
             type="button"
             onClick={() => setMobileOpen((p) => !p)}
-            aria-label="Toggle Menu"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-obsidian-border bg-obsidian-card text-cream transition hover:border-obsidian-hover lg:hidden"
+            aria-label="Open Navigation Menu"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#121212] transition hover:bg-[#F7F6F4]"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
-
-          <Link href="/" className="group flex items-center gap-2">
-            <span className="font-display text-2xl font-extrabold tracking-tighter text-cream transition group-hover:text-white xl:text-3xl">
-              {SITE_CONFIG.name}
-              <span className="text-crimson">.</span>
-            </span>
-            <span className="hidden rounded-full border border-crimson/40 bg-crimson/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-crimson-bright 2xl:inline-block">
-              {SITE_CONFIG.seasonTag}
-            </span>
-          </Link>
         </div>
 
-        {/* Center Navigation */}
-        <nav className="hidden items-center gap-0.5 lg:flex xl:gap-1">
-          {NAV_LINKS.map((item) => {
-            const active =
-              item.href === "/club"
-                ? pathname === "/club"
-                : item.href === "/about"
-                ? pathname === "/about"
-                : pathname === item.href;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[11px] font-bold tracking-wide transition xl:px-2.5",
-                  item.highlight
-                    ? "border border-crimson/40 bg-crimson/10 text-crimson-bright hover:bg-crimson/20"
-                    : item.club
-                    ? "border border-gold/35 bg-gold/10 text-gold hover:bg-gold/20"
-                    : active
-                    ? "bg-cream text-obsidian"
-                    : "text-gray-300 hover:bg-obsidian-card hover:text-cream"
-                )}
-              >
-                {item.highlight && <Sparkles className="h-3 w-3 shrink-0" />}
-                {item.club && <Crown className="h-3 w-3 shrink-0" />}
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Right Controls: Pincode, Search, Wishlist, Bag */}
-        <div className="flex shrink-0 items-center gap-1.5 xl:gap-2">
-          {/* Compact Pincode Widget (The Souled Store signature) */}
-          <button
-            type="button"
-            onClick={() => setIsPincodeOpen(true)}
-            className="hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-obsidian-border bg-obsidian-card px-2.5 text-xs transition hover:border-obsidian-hover xl:flex"
-            title="Check delivery ETA for your pincode"
-          >
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-crimson" />
-            <span className="font-mono text-[11px] font-bold text-cream">
-              {deliveryEstimate ? deliveryEstimate.pincode : "Pincode"}
+        {/* Left: Editorial Wordmark + Inline Desktop Nav (Exact Bustino Layout) */}
+        <div className="flex items-center gap-10">
+          <Link href="/" className="group flex flex-col items-center lg:items-start">
+            <span className="font-sans text-[24px] font-bold uppercase leading-none tracking-[0.22em] text-[#121212] sm:text-[28px]">
+              {SITE_CONFIG.name}
             </span>
-          </button>
+            <span className="mt-1 font-sans text-[9px] font-semibold uppercase tracking-[0.34em] text-[#666666]">
+              OWN YOUR STREET.
+            </span>
+          </Link>
 
-          {/* Search Button */}
+          <nav className="hidden items-center gap-6 lg:flex">
+            {NAV_LINKS.map((item) => {
+              const isActive =
+                item.href === "/"
+                  ? pathname === "/"
+                  : item.href === "/shop"
+                  ? pathname === "/shop"
+                  : pathname === item.href;
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "whitespace-nowrap py-1 font-sans text-[14px] tracking-[0.04em] transition-colors",
+                    isActive
+                      ? "border-b border-[#121212] font-semibold text-[#121212]"
+                      : "font-normal text-[#121212]/75 hover:border-b hover:border-[#121212]/40 hover:text-[#121212]"
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Right: Minimalist Icon Cluster (Search, Wishlist, Bag) */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
           <button
             type="button"
             onClick={() => setIsSearchOpen(true)}
             aria-label="Search BRATT"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-obsidian-border bg-obsidian-card px-2.5 text-xs text-gray-300 transition hover:border-obsidian-hover hover:text-cream"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#121212] transition hover:bg-[#F6F2EC]"
           >
-            <Search className="h-4 w-4 text-cream" />
-            <span className="hidden 2xl:inline">Search</span>
-            <kbd className="hidden rounded border border-white/10 bg-obsidian px-1.5 py-0.5 font-mono text-[10px] text-gray-400 2xl:inline">
-              ⌘K
-            </kbd>
+            <Search className="h-[19px] w-[19px] stroke-[1.6]" />
           </button>
 
-          {/* Wishlist Vault */}
           <Link
             href="/wishlist"
-            aria-label="Saved Vault"
-            className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-obsidian-border bg-obsidian-card text-cream transition hover:border-obsidian-hover hover:text-crimson-bright"
+            aria-label="Wishlist"
+            className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[#121212] transition hover:bg-[#F6F2EC]"
           >
-            <Heart className="h-4 w-4" />
+            <Heart className="h-[19px] w-[19px] stroke-[1.6]" />
             {wishlist.length > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 font-mono text-[10px] font-extrabold text-obsidian">
+              <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#242833] px-1 text-[10px] font-bold text-white">
                 {wishlist.length}
               </span>
             )}
           </Link>
 
-          {/* Club Indicator / Bag CTA */}
           <button
             type="button"
             onClick={() => setIsCartOpen(true)}
-            className={cn(
-              "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-extrabold tracking-wider transition",
-              isClubMember
-                ? "border border-gold/60 bg-gradient-to-r from-gold to-gold-light text-obsidian shadow-lg shadow-gold/20"
-                : "bg-crimson text-cream shadow-lg shadow-crimson/25 hover:bg-crimson-bright"
-            )}
+            aria-label="Open Cart"
+            className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[#121212] transition hover:bg-[#F6F2EC]"
           >
-            <ShoppingBag className="h-4 w-4 shrink-0" />
-            <span className="hidden sm:inline">BAG</span>
-            <span
-              className={cn(
-                "flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11px] font-bold",
-                isClubMember ? "bg-obsidian text-gold" : "bg-obsidian/40 text-cream"
-              )}
-            >
-              {cartCount}
-            </span>
+            <ShoppingBag className="h-[19px] w-[19px] stroke-[1.6]" />
+            {cartCount > 0 && (
+              <span className="absolute right-0.5 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#121212] px-1 text-[10px] font-bold text-white">
+                {cartCount}
+              </span>
+            )}
           </button>
         </div>
       </div>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-t border-obsidian-border bg-obsidian px-4 pb-6 pt-4 lg:hidden">
-          <div className="mb-4 flex items-center justify-between rounded-xl border border-obsidian-border bg-obsidian-card p-3">
-            <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-crimson" />
-              <div className="text-xs">
-                <p className="text-gray-400">Delivering to</p>
-                <p className="font-mono font-bold text-cream">
-                  {deliveryEstimate
-                    ? `${deliveryEstimate.city} (${deliveryEstimate.pincode}) • ${deliveryEstimate.eta}`
-                    : "Set Indian Pincode"}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                setIsPincodeOpen(true);
-              }}
-              className="rounded-lg border border-white/15 px-2.5 py-1 text-xs font-bold text-gold"
-            >
-              CHANGE
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
+        <div className="border-t border-[#E5E5E5] bg-white px-5 pb-6 pt-3 lg:hidden">
+          <nav className="flex flex-col divide-y divide-[#F3F3F3]">
             {NAV_LINKS.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-xl border px-3 py-3 text-xs font-bold tracking-wider",
-                  item.highlight
-                    ? "border-crimson/50 bg-crimson/15 text-crimson-bright"
-                    : item.club
-                    ? "border-gold/50 bg-gold/15 text-gold"
-                    : "border-obsidian-border bg-obsidian-card text-cream"
-                )}
+                className="py-3.5 font-sans text-[15px] font-medium tracking-[0.04em] text-[#121212] hover:text-[#666666]"
               >
-                {item.highlight && <Sparkles className="h-3.5 w-3.5" />}
-                {item.club && <Crown className="h-3.5 w-3.5" />}
                 {item.label}
               </Link>
             ))}
-          </div>
+          </nav>
         </div>
       )}
     </header>

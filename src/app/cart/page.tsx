@@ -1,184 +1,102 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Check,
-  Crown,
-  Minus,
-  Plus,
-  ShieldCheck,
-  ShoppingBag,
-  Sparkles,
-  Tag,
-  Trash2,
-} from "lucide-react";
+import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
-import { COUPONS } from "@/data/coupons";
-import { PRODUCTS } from "@/data/products";
-import { CLUB_PLANS } from "@/data/siteConfig";
-import { ProductCard } from "@/components/ProductCard";
-import { assetPath, cn, formatINR } from "@/lib/utils";
+import { assetPath } from "@/lib/utils";
 
 export default function CartPage() {
   const {
     cart,
     updateQuantity,
     removeFromCart,
-    isClubMember,
-    selectedClubPlan,
-    toggleClubPass,
-    activeCoupon,
-    applyCoupon,
-    removeCoupon,
-    regularSubtotal,
-    clubPlanFee,
-    clubMemberSavings,
-    couponDiscount,
-    shippingFee,
+    bundleDiscount,
+    bundleLabel,
     grandTotal,
-    totalSavings,
   } = useStore();
 
-  const [codeInput, setCodeInput] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const vipPlan = CLUB_PLANS.find((p) => p.id === "club-12m") ?? CLUB_PLANS[0];
-
-  const handleApply = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = applyCoupon(codeInput);
-    if (!res.success) setError(res.message);
-    else {
-      setError(null);
-      setCodeInput("");
-    }
-  };
-
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      {/* 4-Step Progress Stepper (Velora Cart Signature) */}
-      <div className="mb-8 flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-obsidian-border bg-obsidian-card p-4 font-mono text-xs">
-        {[
-          { step: "01", label: "BAG", active: true },
-          { step: "02", label: "SHIPPING DETAILS", active: false },
-          { step: "03", label: "DIRECT UPI PAYMENT", active: false },
-          { step: "04", label: "CONFIRMATION", active: false },
-        ].map((s, idx) => (
-          <React.Fragment key={s.step}>
-            <div
-              className={cn(
-                "flex items-center gap-2 rounded-full px-3.5 py-1.5 font-bold",
-                s.active
-                  ? "bg-crimson text-cream"
-                  : "bg-obsidian text-gray-500"
-              )}
-            >
-              <span>{s.step}</span>
-              <span>{s.label}</span>
-            </div>
-            {idx < 3 && <span className="text-gray-600">→</span>}
-          </React.Fragment>
-        ))}
-      </div>
-
-      {cart.length === 0 ? (
-        <div className="rounded-3xl border border-obsidian-border bg-obsidian-card p-16 text-center">
-          <ShoppingBag className="mx-auto h-12 w-12 text-crimson" />
-          <h1 className="mt-4 font-display text-3xl font-extrabold uppercase text-cream">
-            Your BRATT Bag Is Empty
+    <div className="bg-white text-[#121212]">
+      <div className="mx-auto max-w-[1160px] px-5 py-12 sm:px-8 sm:py-16">
+        <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#E5E5E5] pb-6">
+          <h1 className="font-serif text-[36px] font-normal text-[#121212]">
+            Your cart
           </h1>
-          <p className="mt-2 text-sm text-gray-400">
-            Explore 480 GSM hoodies, oversized Supima tees, and Sneaker Lab drops.
-          </p>
           <Link
             href="/shop"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-crimson px-7 py-4 font-display text-xs font-extrabold uppercase tracking-wider text-cream"
+            className="font-sans text-[14px] text-[#121212] underline underline-offset-4 hover:text-[#666666]"
           >
-            Browse Drop &apos;26 <ArrowRight className="h-4 w-4" />
+            Continue shopping
           </Link>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left Items */}
-          <div className="space-y-4 lg:col-span-7">
-            {/* BRATT Club VIP Banner */}
-            {vipPlan && (
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gold/45 bg-gradient-to-r from-gold/15 via-obsidian-card to-obsidian-card p-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold/20 text-gold">
-                    <Crown className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-display text-sm font-extrabold uppercase text-gold">
-                      {vipPlan.name} ({formatINR(vipPlan.price)}/Year)
-                    </h3>
-                    <p className="text-xs text-gray-300">
-                      Unlock instant VIP member rates on every item in your bag + Free Express
-                      Shipping.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => toggleClubPass(vipPlan.id)}
-                  className={cn(
-                    "rounded-xl px-4 py-2.5 font-mono text-xs font-extrabold uppercase transition",
-                    isClubMember
-                      ? "border border-emerald-400 bg-emerald-500/20 text-emerald-300"
-                      : "bg-gold text-obsidian hover:bg-gold-light"
-                  )}
-                >
-                  {isClubMember ? "VIP ACTIVE ✓" : "+ ADD VIP PASS"}
-                </button>
+
+        {cart.length === 0 ? (
+          <div className="py-20 text-center">
+            <ShoppingBag className="mx-auto h-12 w-12 stroke-[1.3] text-[#777777]" />
+            <h2 className="mt-4 font-serif text-2xl font-normal text-[#121212]">
+              Your cart is empty
+            </h2>
+            <p className="mt-2 font-sans text-sm text-[#666666]">
+              Discover House of BRATT jackets, hoodies, and Mix &amp; Match bundles.
+            </p>
+            <Link
+              href="/shop"
+              className="mt-6 inline-block rounded-[8px] bg-[#121212] px-8 py-3.5 font-sans text-sm font-semibold text-white hover:bg-[#333333]"
+            >
+              Continue shopping
+            </Link>
+          </div>
+        ) : (
+          <>
+            {/* 3-Column Bustino Dawn Cart Table */}
+            <div className="mt-6">
+              <div className="hidden grid-cols-12 border-b border-[#E5E5E5] pb-3 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[#777777] md:grid">
+                <span className="col-span-6">PRODUCT</span>
+                <span className="col-span-3">QUANTITY</span>
+                <span className="col-span-3 text-right">TOTAL</span>
               </div>
-            )}
 
-            {cart.map((item) => {
-              const unit = isClubMember
-                ? item.product.memberPrice
-                : item.product.price;
-              return (
-                <div
-                  key={`${item.product.id}-${item.size}`}
-                  className="flex gap-4 rounded-2xl border border-obsidian-border bg-obsidian-card p-4"
-                >
-                  <Link href={`/product/${item.product.slug}`} className="shrink-0">
-                    <img
-                      src={assetPath(item.product.images[0])}
-                      alt={item.product.title}
-                      className="h-28 w-24 rounded-xl object-cover object-top"
-                    />
-                  </Link>
-
-                  <div className="flex flex-1 flex-col justify-between">
-                    <div className="flex items-start justify-between gap-2">
+              <div className="divide-y divide-[#E5E5E5]">
+                {cart.map((item) => (
+                  <div
+                    key={`${item.product.id}-${item.size}`}
+                    className="grid grid-cols-1 items-center gap-4 py-6 md:grid-cols-12"
+                  >
+                    {/* Product Info */}
+                    <div className="flex gap-4 md:col-span-6">
+                      <Link
+                        href={`/product/${item.product.slug}`}
+                        className="shrink-0"
+                      >
+                        <img
+                          src={assetPath(item.product.images[0])}
+                          alt={item.product.title}
+                          className="h-28 w-24 rounded-[8px] border border-[#E8E5E2] bg-[#F7F6F4] object-cover object-top"
+                        />
+                      </Link>
                       <div>
-                        <span className="rounded bg-white/5 px-2 py-0.5 font-mono text-[10px] font-bold text-gold">
-                          {item.product.fitTag}
-                        </span>
                         <Link
                           href={`/product/${item.product.slug}`}
-                          className="mt-1 block font-display text-base font-extrabold text-cream hover:text-crimson-bright"
+                          className="font-sans text-[15px] font-medium text-[#121212] hover:underline"
                         >
                           {item.product.title}
                         </Link>
-                        <p className="font-mono text-xs text-gray-400">
-                          Size: <strong className="text-cream">{item.size}</strong> •{" "}
-                          {item.product.colorName}
+                        <p className="mt-1 font-sans text-[13px] text-[#666666]">
+                          Rs. {item.product.price.toFixed(2)}
+                        </p>
+                        <p className="mt-0.5 font-sans text-[12px] text-[#666666]">
+                          Color: {item.product.colorName}
+                        </p>
+                        <p className="font-sans text-[12px] text-[#666666]">
+                          Size: {item.size}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => removeFromCart(item.product.id, item.size)}
-                        className="text-gray-400 hover:text-crimson-bright"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between">
-                      <div className="inline-flex items-center rounded-xl border border-obsidian-border bg-obsidian">
+                    {/* Quantity Stepper */}
+                    <div className="flex items-center gap-3 md:col-span-3">
+                      <div className="inline-flex items-center rounded-[8px] border border-[#121212]/25 bg-white">
                         <button
                           type="button"
                           onClick={() =>
@@ -188,11 +106,12 @@ export default function CartPage() {
                               item.quantity - 1
                             )
                           }
-                          className="px-3 py-1.5 text-gray-300 hover:text-cream"
+                          aria-label="Decrease quantity"
+                          className="px-3 py-2 text-[#121212] hover:bg-[#F3F3F3]"
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
-                        <span className="px-3 font-mono text-xs font-bold text-cream">
+                        <span className="min-w-[32px] text-center font-sans text-sm font-medium text-[#121212]">
                           {item.quantity}
                         </span>
                         <button
@@ -204,162 +123,65 @@ export default function CartPage() {
                               item.quantity + 1
                             )
                           }
-                          className="px-3 py-1.5 text-gray-300 hover:text-cream"
+                          aria-label="Increase quantity"
+                          className="px-3 py-2 text-[#121212] hover:bg-[#F3F3F3]"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => removeFromCart(item.product.id, item.size)}
+                        aria-label="Remove item"
+                        className="p-2 text-[#666666] hover:text-[#C62828]"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
 
-                      <div className="text-right font-mono">
-                        <span className="text-base font-extrabold text-cream">
-                          {formatINR(unit * item.quantity)}
-                        </span>{" "}
-                        <span className="text-xs text-gray-500 line-through">
-                          {formatINR(item.product.mrp * item.quantity)}
-                        </span>
-                      </div>
+                    {/* Line Total */}
+                    <div className="font-sans text-[15px] font-semibold text-[#121212] md:col-span-3 md:text-right">
+                      Rs. {(item.product.price * item.quantity).toFixed(2)}
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Right Summary */}
-          <div className="lg:col-span-5">
-            <div className="sticky top-24 rounded-3xl border border-obsidian-border bg-obsidian-card p-6">
-              <h2 className="font-display text-lg font-extrabold uppercase text-cream">
-                Order Summary
-              </h2>
-
-              <form onSubmit={handleApply} className="mt-4 flex gap-2">
-                <div className="relative flex-1">
-                  <Tag className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gold" />
-                  <input
-                    type="text"
-                    value={codeInput}
-                    onChange={(e) => {
-                      setCodeInput(e.target.value.toUpperCase());
-                      setError(null);
-                    }}
-                    placeholder="Enter Promo Code"
-                    className="w-full rounded-xl border border-obsidian-border bg-obsidian py-2.5 pl-9 pr-3 font-mono text-xs font-bold uppercase text-cream focus:border-gold focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="rounded-xl bg-cream px-4 py-2.5 font-mono text-xs font-extrabold uppercase text-obsidian hover:bg-gold"
-                >
-                  Apply
-                </button>
-              </form>
-              {error && (
-                <p className="mt-1.5 text-xs text-crimson-bright">{error}</p>
-              )}
-
-              {/* 1-Click Coupon Chips */}
-              <div className="mt-3 flex flex-wrap gap-2">
-                {COUPONS.map((c) => {
-                  const applied = activeCoupon?.code === c.code;
-                  return (
-                    <button
-                      key={c.code}
-                      type="button"
-                      onClick={() =>
-                        applied ? removeCoupon() : applyCoupon(c.code)
-                      }
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-full border px-3 py-1 font-mono text-[11px] font-bold transition",
-                        applied
-                          ? "border-emerald-400 bg-emerald-500/20 text-emerald-300"
-                          : "border-obsidian-border bg-obsidian text-gray-300 hover:border-gold"
-                      )}
-                    >
-                      {applied ? <Check className="h-3 w-3" /> : "+"}
-                      {c.code} • {c.label}
-                    </button>
-                  );
-                })}
+                ))}
               </div>
-
-              <div className="mt-6 space-y-2.5 border-t border-obsidian-border pt-4 text-xs">
-                <div className="flex justify-between text-gray-300">
-                  <span>Items Subtotal (GST Incl.)</span>
-                  <span className="font-mono font-bold text-cream">
-                    {formatINR(regularSubtotal)}
-                  </span>
-                </div>
-                {isClubMember && (
-                  <>
-                    <div className="flex justify-between text-gold">
-                      <span>BRATT Club VIP Discount</span>
-                      <span className="font-mono font-bold">
-                        -{formatINR(clubMemberSavings)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-gray-300">
-                      <span>{selectedClubPlan?.name} Fee</span>
-                      <span className="font-mono">+{formatINR(clubPlanFee)}</span>
-                    </div>
-                  </>
-                )}
-                {couponDiscount > 0 && activeCoupon && (
-                  <div className="flex justify-between text-emerald-400">
-                    <span>Coupon ({activeCoupon.code})</span>
-                    <span className="font-mono font-bold">
-                      -{formatINR(couponDiscount)}
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between text-gray-300">
-                  <span>Pan-India Express Shipping</span>
-                  <span className="font-mono font-bold text-emerald-400">
-                    {shippingFee === 0 ? "FREE" : formatINR(shippingFee)}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-obsidian-border pt-3 text-base font-extrabold text-cream">
-                  <span>Grand Total</span>
-                  <span className="font-mono text-xl">{formatINR(grandTotal)}</span>
-                </div>
-
-                {totalSavings > 0 && (
-                  <div className="rounded-xl bg-emerald-500/15 p-2.5 text-center font-mono text-xs font-bold text-emerald-400">
-                    Total Drop Savings: {formatINR(totalSavings)}
-                  </div>
-                )}
-              </div>
-
-              <Link
-                href="/checkout"
-                className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-crimson py-4 font-display text-xs font-extrabold uppercase tracking-wider text-cream shadow-xl shadow-crimson/25 transition hover:bg-crimson-bright sm:text-sm"
-              >
-                Proceed to Direct UPI Checkout <ArrowRight className="h-4 w-4" />
-              </Link>
-
-              <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-gray-400">
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                GPay • PhonePe • Paytm • MobiKwik • BHIM Direct UPI
-              </p>
             </div>
-          </div>
-        </div>
-      )}
 
-      {/* Add Before Checkout Grid */}
-      <section className="mt-16 border-t border-obsidian-border pt-12">
-        <div className="mb-6 flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-gold" />
-          <h2 className="font-display text-xl font-extrabold uppercase text-cream">
-            Add Before Checkout
-          </h2>
-        </div>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {PRODUCTS.slice(0, 4).map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
-      </section>
+            {/* Right-Aligned Estimated Total & Check Out CTA */}
+            <div className="mt-8 flex justify-end border-t border-[#E5E5E5] pt-8">
+              <div className="w-full max-w-sm space-y-3 text-right">
+                {bundleDiscount > 0 && bundleLabel && (
+                  <div className="flex items-center justify-between rounded-[8px] bg-[#242833] px-4 py-2.5 text-xs text-white">
+                    <span>Bundle Offer ({bundleLabel})</span>
+                    <span className="font-bold">-Rs. {bundleDiscount.toFixed(2)}</span>
+                  </div>
+                )}
+
+                <div className="flex items-baseline justify-between">
+                  <span className="font-sans text-[15px] font-semibold text-[#121212]">
+                    Estimated total
+                  </span>
+                  <span className="font-sans text-[22px] font-bold text-[#121212]">
+                    Rs. {grandTotal.toFixed(2)} INR
+                  </span>
+                </div>
+
+                <p className="font-sans text-[12px] text-[#666666]">
+                  Taxes included. Free Pan-India shipping applied at checkout.
+                </p>
+
+                <Link
+                  href="/checkout"
+                  className="mt-4 flex w-full items-center justify-center rounded-[8px] bg-[#121212] py-4 font-sans text-[14px] font-semibold tracking-[0.04em] text-white shadow-editorial-btn transition hover:bg-[#333333]"
+                >
+                  Check out
+                </Link>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }

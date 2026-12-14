@@ -22,7 +22,7 @@ import {
   UpiAppKey,
   validateUpiUtr,
 } from "@/lib/upi";
-import { assetPath, cn, formatINR } from "@/lib/utils";
+import { assetPath, cn } from "@/lib/utils";
 
 interface PendingOrderReceipt {
   orderNumber: string;
@@ -64,8 +64,8 @@ const UPI_APP_OPTIONS: {
     name: "Paytm",
     subtitle: "Paytm UPI & Wallet linked bank",
     badgeText: "Paytm",
-    badgeClass: "bg-[#00baf2] text-obsidian",
-    buttonClass: "bg-[#00baf2] hover:bg-[#009ece] text-obsidian",
+    badgeClass: "bg-[#00baf2] text-[#121212]",
+    buttonClass: "bg-[#00baf2] hover:bg-[#009ece] text-[#121212]",
   },
   {
     id: "mobikwik",
@@ -88,8 +88,8 @@ const UPI_APP_OPTIONS: {
     name: "Other UPI App",
     subtitle: "Open system UPI app chooser",
     badgeText: "UPI",
-    badgeClass: "bg-obsidian-surface text-gold border border-gold/40",
-    buttonClass: "bg-crimson hover:bg-crimson-bright text-cream",
+    badgeClass: "bg-[#242833] text-white",
+    buttonClass: "bg-[#121212] hover:bg-[#333333] text-white",
   },
 ];
 
@@ -97,15 +97,11 @@ export default function CheckoutPage() {
   const {
     cart,
     clearCart,
-    isClubMember,
-    selectedClubPlan,
-    activeCoupon,
     pincode: storePincode,
     deliveryEstimate,
     regularSubtotal,
-    clubPlanFee,
-    clubMemberSavings,
-    couponDiscount,
+    bundleDiscount,
+    bundleLabel,
     shippingFee,
     grandTotal,
     showToast,
@@ -131,7 +127,6 @@ export default function CheckoutPage() {
   const [utrError, setUtrError] = useState<string | null>(null);
   const [paidConfirmedCheck, setPaidConfirmedCheck] = useState(false);
 
-  // Payment Launcher Modal State
   const [upiModal, setUpiModal] = useState<{
     open: boolean;
     txnRef: string;
@@ -151,12 +146,11 @@ export default function CheckoutPage() {
   const isAndroid =
     typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
 
-  // Build live deep link for the currently selected app inside the modal
   const modalLaunchHref = useMemo(() => {
     const payload = createDirectUpiPayload({
       amount: finalPayable,
       note: paymentNote.trim() || `BRATT Order ${upiModal.orderNumber}`,
-      orderId: upiModal.txnRef || `TXN_${Date.now()}`,
+      orderId: upiModal.txnRef || `TXN${Date.now()}`,
       isAndroid,
     });
     return payload.links[selectedApp] || payload.links.any;
@@ -171,7 +165,7 @@ export default function CheckoutPage() {
     setUtrError(null);
     showToast(
       `Launching ${activeOption.name}`,
-      `Complete ₹${Number(finalPayable).toFixed(2)} payment, then enter your 12-digit UTR`,
+      `Complete Rs. ${Number(finalPayable).toFixed(2)} payment, then enter your 12-digit UTR`,
       "gold"
     );
   };
@@ -202,7 +196,7 @@ export default function CheckoutPage() {
       utrNumber: utrInput.trim(),
       method: activeOption.name,
       amount: finalPayable,
-      customerName: form.fullName || "BRATT Rebel",
+      customerName: form.fullName || "BRATT Customer",
       city: form.city || "Mumbai",
       pincode: form.pincode || "400001",
     });
@@ -239,7 +233,6 @@ export default function CheckoutPage() {
       orderNumber: freshOrder,
     });
 
-    // On mobile devices, immediately launch the selected UPI app from the dropdown
     if (
       typeof navigator !== "undefined" &&
       /android|iphone|ipad|ipod/i.test(navigator.userAgent)
@@ -255,75 +248,61 @@ export default function CheckoutPage() {
     }
   };
 
-  // STEP 3: HONEST PENDING VERIFICATION RECEIPT (Never fake-confirmed without bank check)
   if (receipt) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
-        <div className="rounded-3xl border border-gold/50 bg-obsidian-card p-8 text-center shadow-2xl">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gold/20 text-gold">
-            <Clock className="h-9 w-9" />
+      <div className="bg-[#F6F2EC] px-5 py-14 sm:px-8">
+        <div className="mx-auto max-w-2xl rounded-[14px] border border-[#D5D0C8] bg-white p-8 text-center shadow-editorial-card">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FFF7ED] text-[#EA580C]">
+            <Clock className="h-7 w-7" />
           </div>
-          <span className="mt-4 inline-block rounded-full border border-gold/40 bg-gold/15 px-3.5 py-1 font-mono text-[11px] font-extrabold uppercase text-gold">
+          <span className="mt-4 inline-block rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-3.5 py-1 font-sans text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">
             PAYMENT VERIFICATION PENDING
           </span>
-          <h1 className="mt-3 font-display text-2xl font-extrabold uppercase text-cream sm:text-3xl">
-            UTR RECEIVED — VERIFYING PAYMENT
+          <h1 className="mt-3 font-serif text-3xl font-normal text-[#121212]">
+            UTR Received — Verifying Payment
           </h1>
-          <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-gray-300 sm:text-sm">
+          <p className="mx-auto mt-2 max-w-lg font-sans text-xs leading-relaxed text-[#666666] sm:text-sm">
             Your order for{" "}
-            <strong className="text-cream">
+            <strong className="text-[#121212]">
               {receipt.city} ({receipt.pincode})
             </strong>{" "}
-            is on hold until we verify UTR{" "}
-            <strong className="font-mono text-gold">#{receipt.utrNumber}</strong>{" "}
-            against our merchant bank credit of{" "}
-            <strong className="font-mono text-cream">
-              ₹{Number(receipt.amount).toFixed(2)}
+            is pending verification of UTR{" "}
+            <strong className="font-mono text-[#121212]">#{receipt.utrNumber}</strong>{" "}
+            for{" "}
+            <strong className="font-mono text-[#121212]">
+              Rs. {Number(receipt.amount).toFixed(2)}
             </strong>
             . Orders without matched bank credits are automatically cancelled.
           </p>
 
-          <div className="mt-6 space-y-2.5 rounded-2xl border border-obsidian-border bg-obsidian p-5 text-left font-mono text-xs">
+          <div className="mt-6 space-y-2.5 rounded-[10px] border border-[#E8E5E2] bg-[#F7F6F4] p-5 text-left font-sans text-xs">
             <div className="flex justify-between">
-              <span className="text-gray-400">BRATT ORDER NO.</span>
-              <span className="font-bold text-gold">#{receipt.orderNumber}</span>
+              <span className="text-[#666666]">Order Number</span>
+              <span className="font-mono font-bold text-[#121212]">#{receipt.orderNumber}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-400">PAYMENT STATUS</span>
-              <span className="font-bold text-amber-400">
-                PENDING BANK VERIFICATION
-              </span>
+              <span className="text-[#666666]">Payment Status</span>
+              <span className="font-bold text-[#EA580C]">Pending Bank Verification</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-400">SUBMITTED 12-DIGIT UTR</span>
-              <span className="font-bold text-cream">{receipt.utrNumber}</span>
+              <span className="text-[#666666]">Submitted 12-Digit UTR</span>
+              <span className="font-mono font-bold text-[#121212]">{receipt.utrNumber}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-400">TRANSACTION REF</span>
-              <span className="text-cream">{receipt.transactionRef}</span>
+              <span className="text-[#666666]">Selected App</span>
+              <span className="font-medium text-[#121212]">{receipt.method}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-gray-400">MERCHANT</span>
-              <span className="text-cream">{PAYEE_NAME} India Archive</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-400">SELECTED APP</span>
-              <span className="text-cream">{receipt.method}</span>
-            </div>
-            <div className="flex justify-between border-t border-obsidian-border pt-2.5 text-sm font-extrabold">
-              <span className="text-cream">EXPECTED AMOUNT</span>
-              <span className="text-gold">
-                ₹{Number(receipt.amount).toFixed(2)}
-              </span>
+            <div className="flex justify-between border-t border-[#E5E5E5] pt-2.5 text-sm font-bold text-[#121212]">
+              <span>Expected Amount</span>
+              <span>Rs. {Number(receipt.amount).toFixed(2)} INR</span>
             </div>
           </div>
 
-          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-left text-xs text-amber-200">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+          <div className="mt-5 flex items-start gap-2.5 rounded-[8px] border border-[#FED7AA] bg-[#FFF7ED] p-3.5 text-left text-xs text-[#9A3412]">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#EA580C]" />
             <span>
-              Dispatch confirmation will be emailed to you only after{" "}
-              <strong>₹{Number(receipt.amount).toFixed(2)}</strong> is verified
-              in our merchant account against UTR{" "}
+              Dispatch confirmation will be emailed once{" "}
+              <strong>Rs. {Number(receipt.amount).toFixed(2)}</strong> is matched against UTR{" "}
               <strong className="font-mono">{receipt.utrNumber}</strong>.
             </span>
           </div>
@@ -331,13 +310,13 @@ export default function CheckoutPage() {
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Link
               href="/shop"
-              className="rounded-xl bg-crimson px-7 py-3.5 font-display text-xs font-extrabold uppercase tracking-wider text-cream"
+              className="rounded-[8px] bg-[#121212] px-7 py-3.5 font-sans text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333]"
             >
-              Continue Exploring Archive
+              Continue Shopping
             </Link>
             <Link
               href="/"
-              className="rounded-xl border border-obsidian-border bg-obsidian px-6 py-3.5 font-display text-xs font-extrabold uppercase tracking-wider text-cream"
+              className="rounded-[8px] border border-[#121212] bg-white px-6 py-3.5 font-sans text-xs font-semibold uppercase tracking-wider text-[#121212] hover:bg-[#F6F2EC]"
             >
               Back to Home
             </Link>
@@ -349,431 +328,402 @@ export default function CheckoutPage() {
 
   if (cart.length === 0) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-20 text-center">
-        <h1 className="font-display text-2xl font-extrabold uppercase text-cream">
-          No Items In Bag To Checkout
+      <div className="mx-auto max-w-xl px-5 py-24 text-center">
+        <h1 className="font-serif text-3xl font-normal text-[#121212]">
+          Your cart is empty
         </h1>
         <Link
           href="/shop"
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-crimson px-6 py-3.5 text-xs font-extrabold uppercase text-cream"
+          className="mt-6 inline-flex items-center gap-2 rounded-[8px] bg-[#121212] px-6 py-3.5 font-sans text-xs font-semibold uppercase tracking-wider text-white"
         >
-          <ArrowLeft className="h-4 w-4" /> Explore Drop &apos;26
+          <ArrowLeft className="h-4 w-4" /> Explore House of BRATT
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      {/* Progress Stepper */}
-      <div className="mb-8 flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-obsidian-border bg-obsidian-card p-4 font-mono text-xs">
-        <span className="rounded-full bg-emerald-500/20 px-3.5 py-1.5 font-bold text-emerald-400">
-          01 BAG ✓
-        </span>
-        <span className="text-gray-600">→</span>
-        <span className="rounded-full bg-crimson px-3.5 py-1.5 font-bold text-cream">
-          02 SHIPPING &amp; UPI PAYMENT
-        </span>
-        <span className="text-gray-600">→</span>
-        <span className="rounded-full bg-obsidian px-3.5 py-1.5 text-gray-500">
-          03 UTR VERIFICATION
-        </span>
-      </div>
-
-      <form
-        onSubmit={handleCheckoutSubmit}
-        className="grid grid-cols-1 gap-8 lg:grid-cols-12"
-      >
-        {/* Left: Shipping + UPI App Dropdown Selector */}
-        <div className="space-y-6 lg:col-span-7">
-          {/* Shipping Card */}
-          <div className="rounded-3xl border border-obsidian-border bg-obsidian-card p-6 sm:p-8">
-            <div className="flex items-center gap-2">
-              <Truck className="h-5 w-5 text-crimson" />
-              <h2 className="font-display text-lg font-extrabold uppercase text-cream">
-                Express Dispatch Details
-              </h2>
-            </div>
-
-            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase text-gray-400">
-                  Full Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={form.fullName}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, fullName: e.target.value }))
-                  }
-                  placeholder="Aarav Mehta"
-                  className="w-full rounded-xl border border-obsidian-border bg-obsidian px-4 py-3 text-xs text-cream focus:border-crimson focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase text-gray-400">
-                  Mobile Number (+91) *
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={form.phone}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, phone: e.target.value }))
-                  }
-                  placeholder="9876543210"
-                  className="w-full rounded-xl border border-obsidian-border bg-obsidian px-4 py-3 font-mono text-xs text-cream focus:border-crimson focus:outline-none"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase text-gray-400">
-                  Email for Drop Tracking *
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={form.email}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, email: e.target.value }))
-                  }
-                  placeholder="rebel@bratt.in"
-                  className="w-full rounded-xl border border-obsidian-border bg-obsidian px-4 py-3 text-xs text-cream focus:border-crimson focus:outline-none"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase text-gray-400">
-                  Complete Street Address / Landmark *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={form.address}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, address: e.target.value }))
-                  }
-                  placeholder="Flat 12B, Obsidian Towers, Bandra West"
-                  className="w-full rounded-xl border border-obsidian-border bg-obsidian px-4 py-3 text-xs text-cream focus:border-crimson focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase text-gray-400">
-                  6-Digit Pincode *
-                </label>
-                <input
-                  type="text"
-                  required
-                  maxLength={6}
-                  value={form.pincode}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      pincode: e.target.value.replace(/\D/g, ""),
-                    }))
-                  }
-                  className="w-full rounded-xl border border-obsidian-border bg-obsidian px-4 py-3 font-mono text-xs font-bold text-cream focus:border-crimson focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase text-gray-400">
-                  City *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={form.city}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, city: e.target.value }))
-                  }
-                  className="w-full rounded-xl border border-obsidian-border bg-obsidian px-4 py-3 text-xs text-cream focus:border-crimson focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Payment Method: Sleek UPI App Dropdown Selector */}
-          <div className="rounded-3xl border border-obsidian-border bg-obsidian-card p-6 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Lock className="h-5 w-5 text-emerald-400" />
-                <h2 className="font-display text-lg font-extrabold uppercase text-cream">
-                  UPI Payment
-                </h2>
-              </div>
-              <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-3 py-1 font-mono text-[10px] font-bold uppercase text-emerald-300">
-                100% SECURE PREPAID
-              </span>
-            </div>
-
-            <div className="mt-5 rounded-2xl border border-crimson/50 bg-crimson/5 p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <span className="font-display text-sm font-extrabold uppercase text-cream">
-                    Select Your Preferred UPI App
-                  </span>
-                  <p className="mt-1 text-xs text-gray-300">
-                    Choose the app you&apos;d like to pay from — GPay, PhonePe, Paytm,
-                    MobiKwik, or BHIM. After completing{" "}
-                    <strong className="font-mono text-gold">
-                      ₹{Number(finalPayable).toFixed(2)}
-                    </strong>{" "}
-                    in your app, you&apos;ll enter your 12-digit UTR reference to verify your order.
-                  </p>
-                </div>
-                <Smartphone className="h-5 w-5 shrink-0 text-crimson-bright" />
-              </div>
-
-              {/* Custom E-Commerce Payment App Dropdown */}
-              <div className="relative mt-4">
-                <label
-                  htmlFor="upi-app-dropdown"
-                  className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider text-gray-400"
-                >
-                  Pay Using App
-                </label>
-
-                <button
-                  id="upi-app-dropdown"
-                  type="button"
-                  onClick={() => setDropdownOpen((open) => !open)}
-                  aria-expanded={dropdownOpen}
-                  aria-haspopup="listbox"
-                  className="flex w-full items-center justify-between rounded-xl border border-obsidian-hover bg-obsidian px-4 py-3.5 text-left transition hover:border-cream focus:border-crimson focus:outline-none"
-                >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={cn(
-                        "flex h-9 min-w-[3.25rem] items-center justify-center rounded-lg px-2 font-mono text-[11px] font-extrabold",
-                        activeOption.badgeClass
-                      )}
-                    >
-                      {activeOption.badgeText}
-                    </span>
-                    <div>
-                      <span className="block text-sm font-extrabold text-cream">
-                        {activeOption.name}
-                      </span>
-                      <span className="block text-[11px] text-gray-400">
-                        {activeOption.subtitle}
-                      </span>
-                    </div>
-                  </div>
-                  <ChevronDown
-                    className={cn(
-                      "h-5 w-5 text-gray-300 transition-transform duration-200",
-                      dropdownOpen && "rotate-180 text-crimson-bright"
-                    )}
-                  />
-                </button>
-
-                {dropdownOpen && (
-                  <div
-                    role="listbox"
-                    className="mt-2 overflow-hidden rounded-xl border border-obsidian-hover bg-obsidian shadow-2xl"
-                  >
-                    {UPI_APP_OPTIONS.map((opt) => {
-                      const isSelected = opt.id === selectedApp;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          role="option"
-                          aria-selected={isSelected}
-                          onClick={() => {
-                            setSelectedApp(opt.id);
-                            setDropdownOpen(false);
-                          }}
-                          className={cn(
-                            "flex w-full items-center justify-between border-b border-obsidian-border/60 px-4 py-3 text-left transition last:border-b-0",
-                            isSelected
-                              ? "bg-crimson/15 text-cream"
-                              : "hover:bg-obsidian-card text-gray-200"
-                          )}
-                        >
-                          <div className="flex items-center gap-3">
-                            <span
-                              className={cn(
-                                "flex h-8 min-w-[3.1rem] items-center justify-center rounded-lg px-2 font-mono text-[10px] font-extrabold",
-                                opt.badgeClass
-                              )}
-                            >
-                              {opt.badgeText}
-                            </span>
-                            <div>
-                              <span className="block text-xs font-extrabold text-cream">
-                                {opt.name}
-                              </span>
-                              <span className="block text-[11px] text-gray-400">
-                                {opt.subtitle}
-                              </span>
-                            </div>
-                          </div>
-                          {isSelected && (
-                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-crimson text-cream">
-                              <Check className="h-3.5 w-3.5" />
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Optional Order Note */}
-              <div className="mt-4">
-                <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                  Order Note (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={paymentNote}
-                  onChange={(e) => setPaymentNote(e.target.value)}
-                  placeholder="BRATT Order"
-                  className="w-full rounded-xl border border-obsidian-border bg-obsidian px-3.5 py-2.5 text-xs text-cream focus:border-crimson focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
+    <div className="bg-[#F7F6F4] text-[#121212]">
+      <div className="mx-auto max-w-[1240px] px-5 py-10 sm:px-8 sm:py-12">
+        <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3">
+          <h1 className="font-serif text-[34px] font-normal text-[#121212]">
+            Checkout
+          </h1>
+          <Link
+            href="/cart"
+            className="font-sans text-xs text-[#666666] underline underline-offset-4 hover:text-[#121212]"
+          >
+            Return to cart
+          </Link>
         </div>
 
-        {/* Right: Order Breakdown & Pay CTA */}
-        <div className="lg:col-span-5">
-          <div className="sticky top-24 rounded-3xl border border-obsidian-border bg-obsidian-card p-6">
-            <h3 className="font-display text-lg font-extrabold uppercase text-cream">
-              {(() => {
-                const count = cart.reduce((s, i) => s + i.quantity, 0);
-                return `Your Haul (${count} ${count === 1 ? "Item" : "Items"})`;
-              })()}
-            </h3>
+        <form
+          onSubmit={handleCheckoutSubmit}
+          className="grid grid-cols-1 gap-8 lg:grid-cols-12"
+        >
+          {/* Left Column: Shipping + UPI App Dropdown */}
+          <div className="space-y-6 lg:col-span-7">
+            {/* Shipping Card */}
+            <div className="rounded-[12px] border border-[#E8E5E2] bg-white p-6 shadow-editorial-card sm:p-7">
+              <div className="flex items-center gap-2">
+                <Truck className="h-4 w-4 text-[#121212]" />
+                <h2 className="font-serif text-2xl font-normal text-[#121212]">
+                  Delivery Details
+                </h2>
+              </div>
 
-            <div className="mt-4 max-h-64 space-y-3 overflow-y-auto pr-1">
-              {cart.map((item) => {
-                const unit = isClubMember
-                  ? item.product.memberPrice
-                  : item.product.price;
-                return (
+              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block font-sans text-xs font-medium text-[#666666]">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.fullName}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, fullName: e.target.value }))
+                    }
+                    placeholder="Aarav Mehta"
+                    className="w-full rounded-[8px] border border-[#121212]/25 bg-white px-3.5 py-2.5 font-sans text-sm text-[#121212] focus:border-[#121212] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block font-sans text-xs font-medium text-[#666666]">
+                    Mobile Number (+91) *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={form.phone}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, phone: e.target.value }))
+                    }
+                    placeholder="9876543210"
+                    className="w-full rounded-[8px] border border-[#121212]/25 bg-white px-3.5 py-2.5 font-sans text-sm text-[#121212] focus:border-[#121212] focus:outline-none"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-sans text-xs font-medium text-[#666666]">
+                    Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={form.email}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, email: e.target.value }))
+                    }
+                    placeholder="name@example.com"
+                    className="w-full rounded-[8px] border border-[#121212]/25 bg-white px-3.5 py-2.5 font-sans text-sm text-[#121212] focus:border-[#121212] focus:outline-none"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-sans text-xs font-medium text-[#666666]">
+                    Street Address / Landmark *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.address}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, address: e.target.value }))
+                    }
+                    placeholder="Flat 12B, Bandra West"
+                    className="w-full rounded-[8px] border border-[#121212]/25 bg-white px-3.5 py-2.5 font-sans text-sm text-[#121212] focus:border-[#121212] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block font-sans text-xs font-medium text-[#666666]">
+                    6-Digit Pincode *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    value={form.pincode}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        pincode: e.target.value.replace(/\D/g, ""),
+                      }))
+                    }
+                    className="w-full rounded-[8px] border border-[#121212]/25 bg-white px-3.5 py-2.5 font-mono text-sm text-[#121212] focus:border-[#121212] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block font-sans text-xs font-medium text-[#666666]">
+                    City *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.city}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, city: e.target.value }))
+                    }
+                    className="w-full rounded-[8px] border border-[#121212]/25 bg-white px-3.5 py-2.5 font-sans text-sm text-[#121212] focus:border-[#121212] focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Payment Card: Prepaid UPI App Dropdown (No COD, No Raw UPI ID Shown, No QR) */}
+            <div className="rounded-[12px] border border-[#E8E5E2] bg-white p-6 shadow-editorial-card sm:p-7">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-[#121212]" />
+                  <h2 className="font-serif text-2xl font-normal text-[#121212]">
+                    UPI Payment
+                  </h2>
+                </div>
+                <span className="rounded-full bg-[#F6F2EC] px-3 py-1 font-sans text-[11px] font-semibold text-[#121212]">
+                  100% Secure Prepaid
+                </span>
+              </div>
+
+              <div className="mt-4 rounded-[10px] border border-[#E8E5E2] bg-[#F7F6F4] p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-sans text-[14px] font-semibold text-[#121212]">
+                      Choose Your UPI App
+                    </p>
+                    <p className="mt-0.5 font-sans text-xs text-[#666666]">
+                      Select GPay, PhonePe, Paytm, MobiKwik, or BHIM to pay{" "}
+                      <strong className="text-[#121212]">
+                        Rs. {Number(finalPayable).toFixed(2)}
+                      </strong>
+                      .
+                    </p>
+                  </div>
+                  <Smartphone className="h-5 w-5 shrink-0 text-[#121212]" />
+                </div>
+
+                {/* Dropdown Selector */}
+                <div className="relative mt-4">
+                  <label
+                    htmlFor="upi-app-dropdown"
+                    className="mb-1.5 block font-sans text-[11px] font-semibold uppercase tracking-wider text-[#666666]"
+                  >
+                    Pay Using App
+                  </label>
+
+                  <button
+                    id="upi-app-dropdown"
+                    type="button"
+                    onClick={() => setDropdownOpen((o) => !o)}
+                    aria-expanded={dropdownOpen}
+                    aria-haspopup="listbox"
+                    className="flex w-full items-center justify-between rounded-[8px] border border-[#121212]/30 bg-white px-4 py-3 text-left transition hover:border-[#121212]"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={cn(
+                          "flex h-8 min-w-[3rem] items-center justify-center rounded-[6px] px-2 font-mono text-[10px] font-bold",
+                          activeOption.badgeClass
+                        )}
+                      >
+                        {activeOption.badgeText}
+                      </span>
+                      <div>
+                        <span className="block font-sans text-[14px] font-semibold text-[#121212]">
+                          {activeOption.name}
+                        </span>
+                        <span className="block font-sans text-[11px] text-[#666666]">
+                          {activeOption.subtitle}
+                        </span>
+                      </div>
+                    </div>
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 text-[#666666] transition-transform",
+                        dropdownOpen && "rotate-180 text-[#121212]"
+                      )}
+                    />
+                  </button>
+
+                  {dropdownOpen && (
+                    <div
+                      role="listbox"
+                      className="mt-2 overflow-hidden rounded-[8px] border border-[#D5D0C8] bg-white shadow-xl"
+                    >
+                      {UPI_APP_OPTIONS.map((opt) => {
+                        const isSelected = opt.id === selectedApp;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => {
+                              setSelectedApp(opt.id);
+                              setDropdownOpen(false);
+                            }}
+                            className={cn(
+                              "flex w-full items-center justify-between border-b border-[#F3F3F3] px-4 py-3 text-left transition last:border-b-0",
+                              isSelected
+                                ? "bg-[#F6F2EC]"
+                                : "hover:bg-[#F7F6F4]"
+                            )}
+                          >
+                            <div className="flex items-center gap-3">
+                              <span
+                                className={cn(
+                                  "flex h-8 min-w-[3rem] items-center justify-center rounded-[6px] px-2 font-mono text-[10px] font-bold",
+                                  opt.badgeClass
+                                )}
+                              >
+                                {opt.badgeText}
+                              </span>
+                              <div>
+                                <span className="block font-sans text-[13px] font-semibold text-[#121212]">
+                                  {opt.name}
+                                </span>
+                                <span className="block font-sans text-[11px] text-[#666666]">
+                                  {opt.subtitle}
+                                </span>
+                              </div>
+                            </div>
+                            {isSelected && (
+                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#121212] text-white">
+                                <Check className="h-3 w-3" />
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-4">
+                  <label className="mb-1 block font-sans text-[11px] font-semibold uppercase tracking-wider text-[#666666]">
+                    Order Note (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={paymentNote}
+                    onChange={(e) => setPaymentNote(e.target.value)}
+                    placeholder="BRATT Order"
+                    className="w-full rounded-[8px] border border-[#121212]/25 bg-white px-3.5 py-2.5 font-sans text-xs text-[#121212] focus:border-[#121212] focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Order Summary */}
+          <div className="lg:col-span-5">
+            <div className="sticky top-28 rounded-[12px] border border-[#E8E5E2] bg-white p-6 shadow-editorial-card">
+              <h3 className="font-serif text-2xl font-normal text-[#121212]">
+                Order Summary
+              </h3>
+
+              <div className="mt-4 max-h-64 space-y-3 overflow-y-auto pr-1">
+                {cart.map((item) => (
                   <div
                     key={`${item.product.id}-${item.size}`}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-obsidian-border bg-obsidian p-2.5"
+                    className="flex items-center justify-between gap-3 rounded-[8px] border border-[#E8E5E2] bg-[#F7F6F4] p-2.5"
                   >
                     <div className="flex items-center gap-3">
                       <img
                         src={assetPath(item.product.images[0])}
                         alt={item.product.title}
-                        className="h-14 w-12 rounded-lg object-cover object-top"
+                        className="h-14 w-12 rounded-[6px] object-cover object-top"
                       />
                       <div>
-                        <p className="text-xs font-bold text-cream">
+                        <p className="font-sans text-xs font-semibold text-[#121212]">
                           {item.product.title}
                         </p>
-                        <p className="font-mono text-[11px] text-gray-400">
+                        <p className="font-sans text-[11px] text-[#666666]">
                           Size {item.size} × {item.quantity}
                         </p>
                       </div>
                     </div>
-                    <span className="font-mono text-xs font-extrabold text-cream">
-                      {formatINR(unit * item.quantity)}
+                    <span className="font-sans text-xs font-bold text-[#121212]">
+                      Rs. {(item.product.price * item.quantity).toFixed(2)}
                     </span>
                   </div>
-                );
-              })}
-            </div>
-
-            <div className="mt-5 space-y-2 border-t border-obsidian-border pt-4 text-xs">
-              <div className="flex justify-between text-gray-300">
-                <span>Subtotal (GST Incl.)</span>
-                <span className="font-mono">{formatINR(regularSubtotal)}</span>
+                ))}
               </div>
-              {isClubMember && (
-                <>
-                  <div className="flex justify-between text-gold">
-                    <span>BRATT Club VIP Savings</span>
-                    <span className="font-mono font-bold">
-                      -{formatINR(clubMemberSavings)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-gray-300">
-                    <span>{selectedClubPlan?.name}</span>
-                    <span className="font-mono">+{formatINR(clubPlanFee)}</span>
-                  </div>
-                </>
-              )}
-              {couponDiscount > 0 && activeCoupon && (
-                <div className="flex justify-between text-emerald-400">
-                  <span>Promo ({activeCoupon.code})</span>
-                  <span className="font-mono font-bold">
-                    -{formatINR(couponDiscount)}
+
+              <div className="mt-5 space-y-2 border-t border-[#E5E5E5] pt-4 font-sans text-[13px]">
+                <div className="flex justify-between text-[#666666]">
+                  <span>Subtotal</span>
+                  <span className="font-medium text-[#121212]">
+                    Rs. {regularSubtotal.toFixed(2)}
                   </span>
                 </div>
-              )}
-              <div className="flex justify-between text-gray-300">
-                <span>Express Shipping</span>
-                <span className="font-mono font-bold text-emerald-400">
-                  {shippingFee === 0 ? "FREE" : formatINR(shippingFee)}
-                </span>
+
+                {bundleDiscount > 0 && bundleLabel && (
+                  <div className="flex justify-between text-emerald-700">
+                    <span>Bundle ({bundleLabel})</span>
+                    <span className="font-bold">
+                      -Rs. {bundleDiscount.toFixed(2)}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex justify-between text-[#666666]">
+                  <span>Shipping</span>
+                  <span className="font-semibold text-emerald-700">
+                    {shippingFee === 0 ? "FREE" : `Rs. ${shippingFee.toFixed(2)}`}
+                  </span>
+                </div>
+
+                <div className="flex items-baseline justify-between border-t border-[#E5E5E5] pt-3 text-base font-bold text-[#121212]">
+                  <span>Total</span>
+                  <span className="text-xl">
+                    Rs. {Number(finalPayable).toFixed(2)} INR
+                  </span>
+                </div>
               </div>
 
-              <div className="flex items-center justify-between border-t border-obsidian-border pt-3 text-base font-extrabold text-cream">
-                <span>Total Payable</span>
-                <span className="font-mono text-xl">
-                  ₹{Number(finalPayable).toFixed(2)}
-                </span>
-              </div>
+              <button
+                type="submit"
+                className="mt-6 flex w-full items-center justify-center gap-2 rounded-[8px] bg-[#121212] py-4 font-sans text-[14px] font-semibold tracking-[0.04em] text-white shadow-editorial-btn transition hover:bg-[#333333]"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                Pay Rs. {Number(finalPayable).toFixed(2)} with {activeOption.name}
+              </button>
+
+              <p className="mt-3 text-center font-sans text-[11px] text-[#777777]">
+                Prepaid UPI • GPay, PhonePe, Paytm, MobiKwik &amp; BHIM
+              </p>
             </div>
-
-            <button
-              type="submit"
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-crimson py-4 font-display text-xs font-extrabold uppercase tracking-wider text-cream shadow-xl shadow-crimson/30 transition hover:bg-crimson-bright sm:text-sm"
-            >
-              <ShieldCheck className="h-4 w-4" />
-              Pay ₹{Number(finalPayable).toFixed(2)} with {activeOption.name}
-            </button>
-
-            <p className="mt-3 text-center font-mono text-[10px] text-gray-400">
-              Verified 12-Digit UTR Required • GPay, PhonePe, Paytm, MobiKwik &amp; BHIM
-            </p>
           </div>
-        </div>
-      </form>
+        </form>
+      </div>
 
-      {/* =====================================================================
-          STRICT 2-STEP UPI PAYMENT MODAL (App Launch + Mandatory 12-Digit UTR)
-      ====================================================================== */}
+      {/* Strict 2-Step UPI Verification Modal (Light Editorial Style, No QR, No Visible UPI ID) */}
       {upiModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
-          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border border-obsidian-border bg-[#0E1118] shadow-2xl">
-            {/* Header */}
-            <div className="flex items-center justify-between bg-gradient-to-r from-[#5B0E1D] via-crimson to-[#7F1D1D] p-4 text-cream">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-obsidian font-display text-lg font-extrabold text-cream">
-                  B.
-                </div>
-                <div>
-                  <p className="font-display text-sm font-extrabold uppercase">
-                    {PAYEE_NAME} Secure UPI
-                  </p>
-                  <p className="font-mono text-[10px] opacity-90">
-                    Order #{upiModal.orderNumber}
-                  </p>
-                </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]">
+          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-[12px] border border-[#E5E5E5] bg-white text-[#121212] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E5E5E5] bg-[#121212] p-4 text-white">
+              <div>
+                <p className="font-sans text-sm font-bold uppercase tracking-[0.16em]">
+                  {PAYEE_NAME} Secure UPI
+                </p>
+                <p className="font-mono text-[11px] text-white/75">
+                  Order #{upiModal.orderNumber}
+                </p>
               </div>
-              <div className="flex items-center gap-2.5">
-                <span className="font-mono text-base font-extrabold">
-                  ₹{Number(finalPayable).toFixed(2)}
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-base font-bold">
+                  Rs. {Number(finalPayable).toFixed(2)}
                 </span>
                 <button
                   type="button"
                   onClick={() =>
                     setUpiModal({ open: false, txnRef: "", orderNumber: "" })
                   }
-                  className="rounded-lg bg-white/10 p-1 hover:bg-white/20"
                   aria-label="Cancel Payment"
+                  className="rounded-full bg-white/10 p-1 hover:bg-white/20"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -781,18 +731,18 @@ export default function CheckoutPage() {
             </div>
 
             <div className="space-y-4 p-5">
-              {/* STEP 1: Launch Selected UPI App */}
-              <div className="space-y-2.5 rounded-2xl border border-obsidian-border bg-obsidian p-4">
+              {/* Step 1: Launch UPI App */}
+              <div className="space-y-2.5 rounded-[10px] border border-[#E8E5E2] bg-[#F7F6F4] p-4">
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="modal-upi-select"
-                    className="font-mono text-[10px] font-bold uppercase tracking-wider text-gold"
+                    className="font-sans text-[11px] font-bold uppercase tracking-wider text-[#121212]"
                   >
-                    Step 1: Open UPI App &amp; Pay ₹{Number(finalPayable).toFixed(2)}
+                    Step 1: Open UPI App &amp; Pay
                   </label>
                   {hasLaunchedApp && (
-                    <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-400">
-                      APP OPENED ✓
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                      App Opened ✓
                     </span>
                   )}
                 </div>
@@ -801,7 +751,7 @@ export default function CheckoutPage() {
                   id="modal-upi-select"
                   value={selectedApp}
                   onChange={(e) => setSelectedApp(e.target.value as UpiAppKey)}
-                  className="w-full rounded-xl border border-obsidian-hover bg-obsidian-card px-3.5 py-2.5 text-xs font-bold text-cream focus:border-crimson focus:outline-none"
+                  className="w-full rounded-[8px] border border-[#D5D0C8] bg-white px-3 py-2.5 font-sans text-xs font-semibold text-[#121212] focus:border-[#121212] focus:outline-none"
                 >
                   {UPI_APP_OPTIONS.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -814,46 +764,43 @@ export default function CheckoutPage() {
                   href={modalLaunchHref}
                   onClick={handleUpiAppLaunchClick}
                   className={cn(
-                    "flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-xs font-extrabold uppercase tracking-wider transition",
+                    "flex w-full items-center justify-center gap-2 rounded-[8px] py-3 text-xs font-bold uppercase tracking-wider transition",
                     activeOption.buttonClass
                   )}
                 >
                   <span>
-                    Open {activeOption.name} &amp; Pay ₹{Number(finalPayable).toFixed(2)}
+                    Open {activeOption.name} &amp; Pay Rs. {Number(finalPayable).toFixed(2)}
                   </span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
-                <p className="text-center text-[11px] text-gray-400">
-                  Note: Direct UPI app links launch on mobile phones with the selected UPI app installed.
-                </p>
               </div>
 
-              {/* STEP 2: Mandatory 12-Digit UTR Proof (Locked Until Step 1) */}
+              {/* Step 2: Mandatory 12-Digit UTR Proof */}
               <div
                 className={cn(
-                  "space-y-3 rounded-2xl border p-4 transition",
+                  "space-y-3 rounded-[10px] border p-4 transition",
                   hasLaunchedApp
-                    ? "border-gold/40 bg-obsidian"
-                    : "border-obsidian-border bg-obsidian/50 opacity-60"
+                    ? "border-[#121212]/25 bg-white"
+                    : "border-[#E8E5E2] bg-[#F7F6F4] opacity-60"
                 )}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-gold">
-                    Step 2: Enter 12-Digit UPI UTR / Ref No. *
+                  <span className="font-sans text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+                    Step 2: Enter 12-Digit UPI UTR *
                   </span>
                   <span
                     className={cn(
-                      "font-mono text-[10px] font-bold",
-                      utrValidation.valid ? "text-emerald-400" : "text-gray-400"
+                      "font-mono text-[11px] font-bold",
+                      utrValidation.valid ? "text-emerald-700" : "text-[#666666]"
                     )}
                   >
-                    {utrInput.length}/12 digits
+                    {utrInput.length}/12
                   </span>
                 </div>
 
                 {!hasLaunchedApp && (
-                  <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300">
-                    Complete Step 1 first — tap <strong>Open {activeOption.name} &amp; Pay</strong> above, pay ₹{Number(finalPayable).toFixed(2)}, then copy the 12-digit UTR from your payment receipt.
+                  <p className="rounded-[6px] border border-[#FED7AA] bg-[#FFF7ED] px-3 py-2 text-[11px] text-[#9A3412]">
+                    Complete Step 1 first — open <strong>{activeOption.name}</strong>, finish payment, then paste the 12-digit UTR from your receipt.
                   </p>
                 )}
 
@@ -869,12 +816,12 @@ export default function CheckoutPage() {
                     setUtrError(null);
                   }}
                   placeholder="Enter exact 12-digit UTR (e.g. 434512349876)"
-                  className="w-full rounded-xl border border-obsidian-border bg-obsidian-card px-3.5 py-3 font-mono text-xs font-bold tracking-wider text-cream placeholder:text-gray-500 focus:border-gold focus:outline-none disabled:cursor-not-allowed"
+                  className="w-full rounded-[8px] border border-[#121212]/25 bg-white px-3.5 py-2.5 font-mono text-xs font-bold tracking-wider text-[#121212] placeholder:text-[#888888] focus:border-[#121212] focus:outline-none disabled:cursor-not-allowed"
                 />
 
                 <label
                   className={cn(
-                    "flex items-start gap-2.5 text-[11px] text-gray-300",
+                    "flex items-start gap-2.5 font-sans text-[11px] text-[#444444]",
                     hasLaunchedApp ? "cursor-pointer" : "cursor-not-allowed"
                   )}
                 >
@@ -886,16 +833,16 @@ export default function CheckoutPage() {
                       setPaidConfirmedCheck(e.target.checked);
                       setUtrError(null);
                     }}
-                    className="mt-0.5 accent-crimson"
+                    className="mt-0.5 accent-[#121212]"
                   />
                   <span>
-                    I have completed the ₹{Number(finalPayable).toFixed(2)} UPI transfer in{" "}
-                    <strong>{activeOption.name}</strong> and entered the exact 12-digit UTR from my receipt.
+                    I have completed Rs. {Number(finalPayable).toFixed(2)} via{" "}
+                    <strong>{activeOption.name}</strong> and entered my 12-digit UTR.
                   </span>
                 </label>
 
                 {utrError && (
-                  <p className="rounded-lg bg-crimson/15 px-3 py-2 text-[11px] font-semibold text-crimson-bright">
+                  <p className="rounded-[6px] bg-red-50 px-3 py-2 text-[11px] font-semibold text-[#C62828]">
                     {utrError}
                   </p>
                 )}
@@ -905,14 +852,14 @@ export default function CheckoutPage() {
                   disabled={!canSubmitVerification}
                   onClick={handleSubmitPaymentProof}
                   className={cn(
-                    "flex w-full items-center justify-center gap-2 rounded-xl py-3.5 font-display text-xs font-extrabold uppercase tracking-wider transition",
+                    "flex w-full items-center justify-center gap-2 rounded-[8px] py-3.5 font-sans text-xs font-bold uppercase tracking-wider transition",
                     canSubmitVerification
-                      ? "bg-emerald-600 text-white hover:bg-emerald-500"
-                      : "cursor-not-allowed border border-obsidian-border bg-obsidian-card text-gray-500"
+                      ? "bg-[#121212] text-white hover:bg-[#333333]"
+                      : "cursor-not-allowed bg-[#E5E5E5] text-[#888888]"
                   )}
                 >
-                  <Lock className="h-4 w-4" />
-                  Submit 12-Digit UTR for Verification
+                  <Lock className="h-3.5 w-3.5" />
+                  Submit UTR for Verification
                 </button>
               </div>
             </div>
